@@ -480,13 +480,19 @@ def moment(driver, kind, lap, label=None, conf="medium"):
 
 def test_validation_cases_file_matches_the_documented_counts():
     cases = evaluate.load_cases()
-    assert len(cases) == 19
-    by = {v: sum(c["verdict"] == v for c in cases) for v in ("plausible", "unknown", "wrong")}
-    assert by == {"plausible": 9, "unknown": 4, "wrong": 6}
+    assert len(cases) == 28
+    by = {v: sum(c["verdict"] == v for c in cases) for v in ("confirmed", "plausible", "unknown", "wrong")}
+    assert by == {"confirmed": 1, "plausible": 10, "unknown": 10, "wrong": 7}
     for c in cases:
         assert c["kind"] in story.KIND_LABEL and c["race"].startswith("2026-")
         if c["verdict"] == "wrong":
             assert c["true_cause"] in evaluate.CAUSE_WORDS
+
+
+def test_a_lost_confirmed_case_is_a_regression_like_a_plausible_one():
+    case = {"race": "r", "driver": "NOR", "kind": "tyre_wear", "lap": 42, "verdict": "confirmed"}
+    assert evaluate.judge(case, *evaluate.classify(case, [moment("NOR", "tyre_wear", 43)])) is True
+    assert evaluate.judge(case, *evaluate.classify(case, [])) is False
 
 
 def test_evaluate_classifies_present_relabelled_and_gone():

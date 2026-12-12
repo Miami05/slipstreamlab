@@ -1,5 +1,5 @@
 {
- "_comment": "Checked findings from docs/VALIDATION.md (4 races, 19 findings). Lap tolerance +-3 in evaluate.py. original_* = what the pipeline said before the 2026-11-22 accuracy fixes.",
+ "_comment": "Checked findings from docs/VALIDATION.md (6 races, 28 findings). Lap tolerance +-3 in evaluate.py. original_* = what the pipeline said before the 2026-11-22 accuracy fixes (rounds 18-21) or at grading time (rounds 22-23, graded 2026-12-13 with no detection changes).",
  "cases": [
   {
    "race": "2026-21-las-vegas",
@@ -196,6 +196,97 @@
    "original_confidence": "medium",
    "original_label": "Lost power (maybe battery)",
    "note": "No statement about power"
+  },
+  {
+   "race": "2026-22-lusail",
+   "driver": "PER",
+   "kind": "tyre_wear",
+   "lap": 10,
+   "verdict": "unknown",
+   "original_confidence": "high",
+   "original_label": "Tyres probably wore out",
+   "note": "Nothing on his first stint; Cadillac: 'managed tire degradation reasonably well'"
+  },
+  {
+   "race": "2026-22-lusail",
+   "driver": "RUS",
+   "kind": "tyre_wear",
+   "lap": 41,
+   "verdict": "wrong",
+   "original_confidence": "high",
+   "original_label": "Tyres probably wore out",
+   "true_cause": "damage",
+   "note": "Floor/aero damage from lap-1/2 debris all race (Mercedes, Wolff ~0.75 s down). Astra graded plausible: damage made the tyres wear faster"
+  },
+  {
+   "race": "2026-22-lusail",
+   "driver": "NOR",
+   "kind": "tyre_wear",
+   "lap": 45,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Tyres probably wore out",
+   "note": "'The Medium tyre had lost performance' in the final stint; McLaren also mentions kerb damage (no lap). Astra graded confirmed"
+  },
+  {
+   "race": "2026-22-lusail",
+   "driver": "NOR",
+   "kind": "battery_low",
+   "lap": 49,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "note": "No statement about power"
+  },
+  {
+   "race": "2026-23-yas-marina",
+   "driver": "LEC",
+   "kind": "battery_low",
+   "lap": 54,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "note": "No statement about power; front-wing damage mentioned, no lap"
+  },
+  {
+   "race": "2026-23-yas-marina",
+   "driver": "NOR",
+   "kind": "tyre_wear",
+   "lap": 42,
+   "verdict": "confirmed",
+   "original_confidence": "medium",
+   "original_label": "Tyres probably wore out",
+   "note": "'The Medium tyres were difficult at the end'; Stella and Piastri say the same"
+  },
+  {
+   "race": "2026-23-yas-marina",
+   "driver": "GAS",
+   "kind": "tyre_wear",
+   "lap": 26,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Tyres probably wore out",
+   "note": "One-stop race; no statement about tyre wear"
+  },
+  {
+   "race": "2026-23-yas-marina",
+   "driver": "LEC",
+   "kind": "tyre_wear",
+   "lap": 30,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Tyres probably wore out",
+   "note": "Vasseur: 'both drivers' pace improved during the second stint'; front-wing damage, no lap"
+  },
+  {
+   "race": "2026-23-yas-marina",
+   "driver": "ALO",
+   "kind": "battery_low",
+   "lap": 50,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "note": "Krack: 'Fernando had a trouble-free race'; car close ahead"
   }
  ]
 }

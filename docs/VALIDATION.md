@@ -1,6 +1,6 @@
 # Validation: are our explanations right?
 
-**Status: not yet validated. Don't share findings widely until this is done.**
+**Status (2026-12-13): 6 races checked, verdict NOT YET (see "Go-live check"). Don't share findings widely yet.**
 
 ## The big weakness
 
@@ -101,7 +101,53 @@ in speed/throttle data. Changes made:
 | Bortoleto lap 30 → lost power (maybe battery) | medium | 🟡 Plausible (strong) | "I got stuck… we are limited by 250 kW in the straight" (pitdebrief.com) |
 | Hadjar lap 46 → lost power (maybe battery) | medium | ⬜ Unknown | No statement about power |
 
-## Summary after 4 races (19 findings)
+### 2026 Qatar GP (round 22) — checked 2026-12-13 (out of sample)
+
+Built with the current code; no detection changes before grading. Sources:
+[F1.com "What the teams said"](https://www.formula1.com/en/latest/article/what-the-teams-said-race-day-in-qatar-2026.g6YbgxKkDW7Udph8h1Yti),
+[grandprix.com Sunday quotes](https://www.grandprix.com/races/qatar-gp-2026-sunday-team-quotes.html),
+[Autosport report](https://www.autosport.com/f1/news/f1-qatar-gp-report/10879111/),
+[Autosport on Russell](https://www.autosport.com/f1/news/russell-cant-catch-a-break-in-qatar-lindblads-broken-endplate-was-the-culprit/10879228/).
+
+| Finding | Conf. | Verdict | Source / note |
+|---|---|---|---|
+| Perez lap 10 → tyres | high | ⬜ Unknown | Nothing on his first stint; Cadillac: "we managed tire degradation reasonably well" |
+| Russell lap 41 → tyres | high | ❌ **Wrong** (disputed) | Floor damage from debris on lap 1–2: "We lost a significant amount of downforce and performance" (Russell); Wolff: "three quarters of a second down". Astra graded this 🟡: Autosport says the damage "caused his tyres to degrade more". We count it as wrong: the cause was damage, not tyre wear. |
+| Norris lap 45 → tyres | medium | 🟡 Plausible (strong) | "the Medium tyre had lost performance" in the final stint. McLaren also mentions kerb damage (no lap). Astra graded ✅. |
+| Norris lap 49 → lost power (maybe battery) | medium | ⬜ Unknown | No statement about power |
+
+**Missed:** Alonso retired on lap 34 with a battery failure ("we had a battery issue on Fernando's car on Lap 34", Honda). The tool reported nothing for him — a car that stops is not a "slowed down" moment.
+
+### 2026 Abu Dhabi GP (round 23) — checked 2026-12-13 (out of sample)
+
+Sources: [F1.com "What the teams said"](https://www.formula1.com/en/latest/article/what-the-teams-said-race-day-in-abu-dhabi-2026.5eoImw0Keg2swcK80RduQ8),
+[GrandPrix247 team reports](https://www.grandprix247.com/grand-prix-f1-weekend-news/abu-dhabi-grand-prix-teams-and-drivers-report-from-yas-marina-circuit).
+
+| Finding | Conf. | Verdict | Source / note |
+|---|---|---|---|
+| Leclerc lap 54 → lost power (maybe battery) | medium | ⬜ Unknown | No statement about power; he had front-wing damage (no lap) |
+| Norris lap 42 → tyres | medium | ✅ **Confirmed** | "The Medium tyres were difficult at the end, particularly because we had stopped earlier and were on older tyres." Stella and Piastri say the same — the first confirmed finding. |
+| Gasly lap 26 → tyres | medium | ⬜ Unknown | One-stop race; only "we had enough pace and enough margin" |
+| Leclerc lap 30 → tyres | medium | ⬜ Unknown | Vasseur: "both drivers' pace improved during the second stint" — leans against, but no clear other cause |
+| Alonso lap 50 → lost power (maybe battery) | medium | ⬜ Unknown | Krack: "Fernando had a trouble-free race"; the finding itself notes a car close ahead |
+
+**Second grader:** Codex Astra (gpt-6.3-astra) graded the same 9 findings from the same quotes without seeing our
+verdicts. It agreed on 7 of 9; the two disagreements (Russell, Norris Qatar) are noted above.
+
+### Go-live check (rule above)
+
+| Rule | Result |
+|---|---|
+| 1. At most 1 wrong | ✅ 1 wrong (Russell) — 0 if Astra's grading is used |
+| 2. No wrong at high confidence | ❌ Russell was **high** |
+| 3. No wrong in an already fixed pattern | ✅ damage is a new pattern |
+| 4. At least 5 checkable findings | ❌ only **3** of 9 (Astra: 3 as well) |
+
+**Verdict: NOT YET.** Not because many causes were wrong — only one was, and it is disputed — but because
+two races gave too little evidence: 6 of 9 findings nobody talked about. The tool's weakest claim is still
+tyre wear at high confidence; a high-confidence tyre finding that is really damage is exactly what costs trust.
+
+## Summary after 4 races (19 findings, before the fixes)
 
 | ✅ Confirmed | 🟡 Plausible | ⬜ Unknown | ❌ Wrong |
 |---|---|---|---|
