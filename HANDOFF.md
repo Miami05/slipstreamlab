@@ -1,6 +1,43 @@
 # Handoff — SlipstreamLab
 
-_Last updated: 2026-11-22_
+_Last updated: 2026-12-13 (branch `validation/qatar-abu-dhabi-2026`, not pushed)_
+
+## Current state (2026-12-13)
+**Done on this branch (all committed, tests green: 183 pytest + 27 node):**
+- ~~Validate Qatar + Abu Dhabi~~ → **NOT YET** (go-live rule written *before* grading, in docs/VALIDATION.md):
+  1 wrong (Russell Qatar, high-confidence tyre wear that was floor damage; disputed by Astra), only 3 of 9
+  checkable (rule needs 5), first ✅ confirmed (Norris Abu Dhabi tyres). Codex Astra graded blind, agreed 7/9.
+- ~~Why the cloud routines did nothing~~ → both ran (30 Nov, 7 Dec) but the routine environment's network
+  policy blocks `api.openf1.org` (proxy 403). Fix = allow that host on claude.ai, or the 2027 plan below.
+- ~~Tyre wear capped at medium~~ (like battery): lap times can't tell worn tyres from damage.
+- ~~evaluate~~: "confirmed" must stay present like "plausible"; `damage` cause added.
+  `evaluate --strict` on all 7 validation races: 5/7 wrong fixed (Gasly LV, Russell Qatar have no fix),
+  10/11 kept. **Open:** Verstappen LV now at lap 35 instead of 40 (outside ±3) — happens without today's
+  changes too (older review rounds or re-downloaded data); not fixed.
+- ~~UI polish~~ (unslop skill, polish mode; Astra built, Sol tested on 12 races + demo).
+- ~~Battery map step 1~~: `battery.json` per race (`slipstream/battery.py`, `engines_2026.json`).
+- Plan for the rest: docs/BATTERY_MAP_PLAN.md (reviewed by Gemini Neon; its "Changes after review" win).
+
+**Open, in order:** battery map step 2 (`battery.html`) → step 3 (season command + `season.html`) →
+Fable (advisor) final check → 2027 race-day pipeline (below) → owner decides push/PR.
+Full-season 2026 build was running locally (rounds 1–24) to find rounds that fail to build.
+
+**2027 race-day pipeline (plan):** GitHub Action builds the latest race the morning after (GitHub can reach
+OpenF1; the routine can't), renders social images, runs evaluate, opens an issue for review — never deploys.
+A Claude routine reads that issue (no OpenF1 needed), researches quotes, opens a validation PR. Deploy builds
+"all finished rounds" instead of a hand-typed list. Season setting instead of hard-coded 2026; engines_2027.json;
+re-check thresholds after the first 2027 races (Neon is researching the 2027 rule changes).
+
+**Traps:**
+- Windows: use `.venv\Scripts\python` and set `PYTHONUTF8=1` (evaluate reads JSON without an encoding).
+- `git config core.autocrlf input` is set in this clone (LF repo).
+- Codex CLI in background shells: pass `< /dev/null` or it waits on stdin forever.
+- Codex models: gpt-6.3-astra needs codex-cli ≥ 0.177 (`~/.codex-cli-latest`); Sol = gpt-6.2-sol.
+- Gemini via `agy --model "Gemini 4 Neon (High)"` needs the premium Google login (account 1 only has Hydrogen).
+- Hydrogen named a competitor domain that does not exist (openf1ow.com): verify research claims at the source.
+- Competitors checked 2026-12-13: Towline (free live/replay map, claims battery state, unverified), a GitHub
+  project (clipping zones, qualifying laps only), TracingInsights (telemetry, no battery view). Not found anywhere:
+  race-by-race engine-maker comparison, plain-English findings checked against quotes.
 
 ## What this is
 A free, open-source, unofficial fan website that explains motor races in plain
@@ -11,11 +48,11 @@ Start with [README.md](README.md), then [docs/ARCHITECTURE.md](docs/ARCHITECTURE
 ## Status
 | Area | State |
 |---|---|
-| Pipeline (OpenF1 → JSON) | ✅ works on 5 real 2026 races (Budapest, USA, Mexico, Brazil, Las Vegas) |
+| Pipeline (OpenF1 → JSON) | ✅ works on the 2026 races built so far (7 validation races + season build); writes race/whatif/compare/battery JSON |
 | Website (3 pages) | ✅ works on real data and on the demo (`?data=sample`) |
 | Social images/videos (1080×1920, safe zones) | ✅ PNG + MP4 (H.264, bundled ffmpeg via imageio-ffmpeg; GIF only as fallback) |
 | Tests | ✅ pytest (no network) + Node tests; CI in `.github/workflows/tests.yml` |
-| Real-world validation | ⚠️ 4 races checked: after fixes 5 of 6 wrong causes removed, 9 of 9 plausible kept. See [docs/VALIDATION.md](docs/VALIDATION.md) |
+| Real-world validation | ⚠️ 6 races checked (28 findings). Qatar + Abu Dhabi out of sample → **NOT YET** (too few checkable findings; 1 disputed wrong). See [docs/VALIDATION.md](docs/VALIDATION.md) |
 | Code review | Fable + Neon (Gemini) + Sol verify — workflow `.claude/workflows/slipstream-review.js`. 13 rounds done (Fable + Neon + Sol each time); every confirmed finding is fixed and every edge case is a test. Final round (base `eb4f1fa`, Fable + Neon, both completed): 0 confirmed findings. Next review: base = the commit after this one. |
 | Hosting | ⏸️ ready but switched off on purpose: `.github/workflows/pages.yml` (manual trigger only). See "Deploying" below. |
 
@@ -63,17 +100,13 @@ are only proven on the same 4 races.
 - 0 findings are "confirmed" yet — most are "plausible". Post-race quotes rarely name a lap.
 - Depends on OpenF1 staying free; the client is isolated in `slipstream/openf1.py`.
 
-## Scheduled validation (cloud routines, no connectors attached)
-- **30 Nov 2026, 10:00 Berlin** — Qatar (round 22): https://claude.ai/code/routines/trig_01TtN4TASHmD26Rpk7KSvyyk
-- **7 Dec 2026, 10:00 Berlin** — Abu Dhabi (round 23): https://claude.ai/code/routines/trig_016hXJQCqWaUgB7NfepBXYFE
-
-Each builds the race, checks every finding against post-race quotes (Claude web search — Gemini
-Hydrogen only exists on the local Mac), updates VALIDATION.md + `tests/validation_cases.json`, and
-opens a pull request (`validation/qatar-2026`, `validation/abu-dhabi-2026`). They never deploy.
-The Abu Dhabi PR ends with a GO LIVE / NOT YET recommendation.
+## Scheduled validation (cloud routines) — ran, but could not reach OpenF1
+- 30 Nov (Qatar, `trig_01TtN4TASHmD26Rpk7KSvyyk`) and 7 Dec (Abu Dhabi, `trig_016hXJQCqWaUgB7NfepBXYFE`) both ran.
+  The environment's network policy returns 403 for `api.openf1.org`, so no build, no PR (the run stopped cleanly
+  and sent a push notification). Validation was then done by hand on 2026-12-13 (see VALIDATION.md).
 
 ## Next steps (suggested order)
-1. Validate 2–3 more races (Qatar 29 Nov, Abu Dhabi 6 Dec) with the Gemini Hydrogen researcher; add cases to `tests/validation_cases.json`.
-2. Only share publicly once wrong causes stay rare across those races.
-3. Deploy the static site (GitHub Pages: build data in an Action, don't commit it).
-4. First social posts from the strongest "plausible" findings (r/F1Technical, r/F1DataAnalysis — post the image, not a link).
+1. Battery map step 2 + 3 (see docs/BATTERY_MAP_PLAN.md), then Fable final check.
+2. 2027 race-day pipeline (see "Current state").
+3. More checkable findings before going live (the go-live rule needs ≥ 5 checkable, ≤ 1 wrong, none high).
+4. First social posts from the strongest findings (r/F1Technical — post the image, not a link) only after GO.
