@@ -198,11 +198,12 @@ def wear_df(rise_from, last=30, rise=1.6, first=2):
     return pd.DataFrame(rows)
 
 
-def test_a_clear_rise_is_found_and_long_evidence_can_be_high():
+def test_a_clear_rise_is_found_but_tyre_wear_is_never_high():
+    # strong, long evidence: "high" on points, shown as "medium" (lap times can't tell tyres from damage)
     rd = wear_setup()
     df = wear_df(rise_from=12)
     f = tyres.detect_wear(rd, df, tyres.stint_fits(df))
-    assert len(f) == 1 and f[0].driver == 1 and f[0].lap == 12 and f[0].confidence == "high"
+    assert len(f) == 1 and f[0].driver == 1 and f[0].lap == 12 and f[0].confidence == "medium"
 
 
 def test_high_confidence_needs_five_clean_laps_of_evidence():
@@ -236,7 +237,7 @@ def test_a_long_spell_behind_another_car_is_traffic_not_tyre_wear():
     assert tyres.detect_wear(rd, df, tyres.stint_fits(df)) == []
     rd.traffic = {(1, l): 1.0 for l in range(12, 17)}           # 5 of 19 slow laps: not most of them
     f = tyres.detect_wear(rd, df, tyres.stint_fits(df))
-    assert len(f) == 1 and f[0].confidence == "high"
+    assert len(f) == 1 and f[0].confidence == "medium"          # kept (and at the tyre maximum)
 
 
 def test_a_short_spell_behind_another_car_is_kept_but_low():
