@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from . import compare as cmp
-from . import conditions, energy, model, openf1, powercut, story, tyres, validate, whatif
+from . import battery, conditions, energy, model, openf1, powercut, story, tyres, validate, whatif
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB_DATA = ROOT / "web" / "data"
@@ -413,6 +413,9 @@ def _build(year, rnd, latest, out_root, log) -> dict:
             pairs.append(pair)
     compare_obj = {"pairs": pairs}
 
+    # Reuse the exact comparison outline without requesting more location data.
+    battery_obj = battery.build(rd, race, ctx, gaps, pairs[0]["track"] if pairs else [])
+
     # --- validate, then write ----------------------------------------------
     validate.validate_race(race)
     validate.validate_whatif(wi)
@@ -426,6 +429,11 @@ def _build(year, rnd, latest, out_root, log) -> dict:
         "whatif.json": write_json(folder / "whatif.json", wi),
         "compare.json": write_json(folder / "compare.json", compare_obj),
     }
+    if battery_obj is None:
+        notes.append(f"battery.json skipped: {ctx['skipped']}")
+        (folder / "battery.json").unlink(missing_ok=True)
+    else:
+        sizes["battery.json"] = write_json(folder / "battery.json", battery_obj)
     _write_social_extras(slug, race, chosen, rd)
     index_entry = {"slug": slug, "session_key": int(session["session_key"]), "year": int(year),
                    "round": int(rnd), "name": name, "location": location,
@@ -443,7 +451,7 @@ def _build(year, rnd, latest, out_root, log) -> dict:
     for n in notes:
         log(f"  NOTE: {n}")
     log("  files: " + ", ".join(f"{k} {v/1024:.0f} KB" for k, v in sizes.items()) + f"  ({secs:.0f} s)")
-    return {"slug": slug, "race": race, "whatif": wi, "compare": compare_obj, "sizes": sizes,
+    return {"slug": slug, "race": race, "whatif": wi, "compare": compare_obj, "battery": battery_obj, "sizes": sizes,
             "seconds": secs, "notes": notes}
 
 

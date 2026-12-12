@@ -215,6 +215,59 @@ by the session's `gmt_offset`), so a Saturday-night race in Las Vegas is
   was faster through that part.
 - `key_moment_frac` is 0–1 of the lap time, or `null`.
 
+## `web/data/<slug>/battery.json` — flat-out speed drop
+
+`build` writes this optional file alongside `race.json`. When energy detection
+skips a race because the speed samples repeat too often, the build logs a
+NOTE and removes any stale copy.
+
+```json
+{
+  "version": 1,
+  "slug": "2026-23-yas-marina",
+  "name": "Abu Dhabi Grand Prix",
+  "licence": "Data: OpenF1 (CC BY-NC-SA 4.0)",
+  "notes": "A flat-out speed drop can have several causes. A fading slipstream and the rule that cuts electric power above 290 km/h can look like the battery running low.",
+  "track": [[0.2015, 0.5616], [0.2039, 0.5613]],
+  "straights": [
+    {"idx": 0, "fs": 0.124, "fb": 0.24534459425758431, "length_m": 597, "field_median_fall": 0.0},
+    {"idx": 1, "fs": 0.288, "fb": 0.47382237762863866, "length_m": 930, "field_median_fall": 6.0},
+    {"idx": 2, "fs": 0.527, "fb": 0.6722486123905359, "length_m": 722, "field_median_fall": 1.0}
+  ],
+  "drivers": [{
+    "code": "LEC", "name": "Leclerc", "team": "Ferrari", "colour": "#ED1131",
+    "engine": "Ferrari", "stints": [[1, 21, "SOFT"], [22, 38, "MEDIUM"], [39, 58, "SOFT"]],
+    "findings": [{"kind": "battery_low", "lap": 54, "label": "Lost power (maybe battery)", "confidence": "medium"}],
+    "dropped_close_laps": 11,
+    "laps": {"54": [[0, 0, 0.76, 287], [1, 26, 0.52, 331], [2, 12, 0.57, 303]]}
+  }]
+}
+```
+
+- `track` is the first pair's outline from `compare.json`, or `[]` when no
+  comparison is available. Use cumulative distance along the outline for
+  `fs` (start) and `fb` (usual braking point), both fractions of lap distance.
+  `idx` is zero-based. `length_m` is the detected flat-out length in whole metres.
+- Each `laps` key is a lap number as a string. Each row is
+  `[straight_idx, fall_kmh, peak_x, peak_speed_kmh]`. Both speeds are rounded
+  to whole km/h. `peak_x` runs from 0 at `fs` to 1 at `fb`, rounded to two
+  decimals. Measurement stops 50 m before `fb`. Missing passes are omitted.
+- Only laps passing `model.analysis_lap` with usable traces qualify.
+  `dropped_close_laps` counts those excluded once per lap because
+  `energy.gap_ahead_table` found a car less than 1.0 s ahead at the line.
+  `field_median_fall` is the median of unrounded drops across all retained
+  passes on that straight, rounded to one decimal, or `null` if none remain.
+- Drivers match `race.json`. The reviewed [2026 engine list](../slipstream/engines_2026.json)
+  uses the [plan's team names](BATTERY_MAP_PLAN.md).
+  OpenF1's `Haas F1 Team` maps to `Haas`. Unlisted teams and other years get
+  `"unknown"`. Stints are inclusive `[first_lap, last_lap, compound]` ranges.
+- `findings` contains that driver's published energy moments from `race.json`,
+  including their original confidence. Match by driver, kind and lap. These
+  links remain available even if the map's stricter filters exclude the lap.
+  The map's 50 m margin and the chart's own braking cutoff can give different
+  drops. For example, Leclerc's lap 54 above shows 26 km/h on straight 1,
+  while the linked chart measures 30 km/h.
+
 ## Social images
 
 `python -m slipstream social --race <slug>` writes `out/<slug>/` with

@@ -164,8 +164,8 @@ def _runs(mask: np.ndarray) -> list[tuple[int, int]]:
 # Per-lap features
 # ----------------------------------------------------------------------------
 
-def clip_feature(tr: dict, s: Straight) -> dict | None:
-    """Speed lost at full throttle on one straight, for one lap."""
+def clip_feature(tr: dict, s: Straight, *, brake_margin: float = 0.004) -> dict | None:
+    """Speed lost at full throttle. The margin before braking is a fraction of lap distance."""
     f, thr, sp = tr["frac"], tr["throttle"], tr["speed"]
     lo, hi = s.fs - 0.01, s.fe + 0.02
     sel = np.flatnonzero((f >= lo) & (f <= hi))
@@ -179,7 +179,7 @@ def clip_feature(tr: dict, s: Straight) -> dict | None:
     i0, i1 = sel[a], sel[b - 1]
     # stop before the braking point and at any single-step crash in speed
     # (>15 km/h in one sample is braking or a stale-data jump, not clipping)
-    stop = np.flatnonzero(f[i0:i1 + 1] > s.fb - 0.004)
+    stop = np.flatnonzero(f[i0:i1 + 1] > s.fb - brake_margin)
     if len(stop):
         i1 = i0 + max(int(stop[0]) - 1, 0)
     drops = np.flatnonzero(np.diff(sp[i0:i1 + 1]) < -MAX_STEP_DROP)
