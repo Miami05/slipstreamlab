@@ -1,13 +1,11 @@
 // Screen 2: What if?
 import {
   bootPage, el, svgEl, clear, fetchJSON, fetchOptional, EmptyError, driverMap, lastName, colorFor,
-  lightenForText, finishKind, finishText, pitLabel, trafficText, rangeText, gapLabel, fitPoints,
+  finishKind, finishText, pitLabel, trafficText, rangeText, gapLabel, fitPoints,
   makeOutline, ovalTrack, validTrack, isNum,
+  MAP_WIDTH as MW, MAP_HEIGHT as MH, mapLabel, positionMapLabels, withFigures,
 } from './common.js';
 
-const MW = 600;
-const MH = 340;
-const FONT = 'Inter, system-ui, sans-serif';
 export const SECONDS_TO_FRACTION = 0.045; // 1 second ~ 4.5% of the outline (approximate, on purpose)
 const MIN_SEPARATION = 56;
 
@@ -37,10 +35,10 @@ function render(data, ctx) {
 
   const trackPoints = compare && Array.isArray(compare.pairs) && compare.pairs[0] && validTrack(compare.pairs[0].track)
     ? compare.pairs[0].track : ovalTrack();
-  const fit = fitPoints(trackPoints, MW, MH, 64);
+  const fit = fitPoints(trackPoints, MW, MH, 24);
   const px = trackPoints.map((p) => [fit.x(p[0]), fit.y(p[1])]);
+  const track = [...px, px[0]];
   const outline = makeOutline(px, true);
-  const centre = fit.center;
 
   let code = codes[0];
   let options = [];
@@ -73,10 +71,14 @@ function render(data, ctx) {
   const svg = svgEl('svg', { class: 'map-svg', viewBox: '0 0 ' + MW + ' ' + MH, role: 'img' });
   const carList = el('ul', { class: 'car-list' });
   ctx.content.appendChild(el('section', { class: 'card' },
-    mapTitle, svg, carList,
-    el('p', { class: 'hint', text: 'Spacing on the map is approximate. The numbers next to each name are the real gaps.' })));
+    mapTitle, el('div', { class: 'map-layout' }, svg,
+      el('div', { class: 'map-details' }, carList,
+        el('p', { class: 'hint', text: 'Spacing on the map is approximate. The numbers next to each name are the real gaps.' })))));
 
+  let labels = [];
+  const resize = new ResizeObserver(() => positionMapLabels(labels, track));
   function drawMap(opt) {
+    resize.disconnect();
     clear(svg);
     clear(carList);
     const me = lastName(drivers, code);
@@ -87,10 +89,12 @@ function render(data, ctx) {
     const nearby = Array.isArray(opt.nearby) ? opt.nearby.slice(0, 2) : [];
     const cars = placeCars(outline, code, nearby);
     const meCar = cars[0];
-    svg.appendChild(svgEl('circle', { cx: meCar.x.toFixed(1), cy: meCar.y.toFixed(1), r: 36, fill: opt.traffic ? '#FF8A3D' : '#4EA8FF', 'fill-opacity': 0.18 }));
+    svg.appendChild(svgEl('circle', { cx: meCar.x.toFixed(1), cy: meCar.y.toFixed(1), r: 18, fill: 'none',
+      stroke: opt.traffic ? '#FF8A3D' : '#4EA8FF', 'stroke-width': 2 }));
     // draw other cars first so the driver is on top
     const order = cars.slice(1).concat([meCar]);
     const parts = [];
+    labels = [];
     for (const c of order) {
       const color = colorFor(drivers, c.code);
       const name = lastName(drivers, c.code);
@@ -98,28 +102,18 @@ function render(data, ctx) {
         cx: c.x.toFixed(1), cy: c.y.toFixed(1), r: c.me ? 12 : 9, fill: color,
         stroke: c.me ? '#E6EAF0' : '#0E1116', 'stroke-width': c.me ? 3 : 2,
       }));
-      // label sits just outside the track, away from the middle of the map
-      let nx = c.x - centre[0];
-      let ny = c.y - centre[1];
-      const len = Math.hypot(nx, ny) || 1;
-      nx /= len; ny /= len;
-      const lx = Math.max(48, Math.min(MW - 48, c.x + nx * 40));
-      const ly = Math.max(20, Math.min(MH - 30, c.y + ny * 36));
-      const common = {
-        x: lx.toFixed(1), 'text-anchor': 'middle', 'font-family': FONT, 'font-weight': 600,
-        stroke: '#161B22', 'stroke-width': 4, 'paint-order': 'stroke',
-      };
-      svg.appendChild(svgEl('text', { ...common, y: ly.toFixed(1), fill: c.me ? '#E6EAF0' : lightenForText(color), 'font-size': c.me ? 18 : 16, text: name }));
-      if (!c.me) {
-        svg.appendChild(svgEl('text', { ...common, y: (ly + 17).toFixed(1), fill: '#C9D1DB', 'font-size': 14, 'font-weight': 500, text: gapLabel(c.gap) }));
-      }
+      const label = mapLabel(name, c.me ? '#E6EAF0' : color, c.me ? null : gapLabel(c.gap));
+      labels.push({ x: c.x, y: c.y, label, side: c.x < MW / 2 ? -1 : 1 });
       if (!c.me) {
         parts.push(name + ' is ' + gapLabel(c.gap) + ' of ' + me);
         carList.appendChild(el('li', null,
           el('span', { class: 'dot', style: 'background:' + color, 'aria-hidden': 'true' }),
-          el('span', null, el('strong', { text: name }), ' — ' + gapLabel(c.gap))));
+          el('span', null, el('strong', { text: name }), ' — ', el('span', { class: 'figure', text: gapLabel(c.gap) }))));
       }
     }
+    svg.append(...labels.map((item) => item.label));
+    labels.forEach(({ label }) => resize.observe(label));
+    positionMapLabels(labels, track);
     if (!nearby.length) carList.appendChild(el('li', null, 'No other cars close by when ' + me + ' rejoins.'));
     svg.setAttribute('aria-label', 'Track map showing where ' + me + ' would rejoin. ' + (parts.length ? parts.join('. ') + '.' : 'No other cars are close.'));
   }
@@ -127,16 +121,15 @@ function render(data, ctx) {
   function update() {
     const d = pit[code];
     const opt = options[idx];
-    const me = lastName(drivers, code);
     const lap = opt.pit_lap;
     const label = pitLabel(lap, d.real_pit_lap);
-    sliderLabel.textContent = label;
+    sliderLabel.replaceChildren(...withFigures(label));
     slider.setAttribute('aria-valuetext', label);
     const kind = finishKind(d.real_finish, opt.finish_estimate);
-    finishEl.textContent = finishText(d.real_finish, opt.finish_estimate);
+    finishEl.replaceChildren(...withFigures(finishText(d.real_finish, opt.finish_estimate).replace(/\.$/, '')));
     finishEl.className = 'result-big' + (kind === 'better' ? ' better' : kind === 'worse' ? ' worse' : '');
-    trafficEl.textContent = trafficText(!!opt.traffic);
-    rangeEl.textContent = rangeText(opt.low_s, opt.high_s);
+    trafficEl.replaceChildren(...withFigures(trafficText(!!opt.traffic)));
+    rangeEl.replaceChildren(...withFigures(rangeText(opt.low_s, opt.high_s)));
     drawMap(opt);
   }
 
@@ -155,7 +148,7 @@ function render(data, ctx) {
     mapTitle.textContent = 'Where ' + me + ' comes back onto the track';
     slider.max = String(options.length - 1);
     slider.value = String(idx);
-    endMid.textContent = 'He really stopped on lap ' + d.real_pit_lap;
+    endMid.replaceChildren(...withFigures('He really stopped on lap ' + d.real_pit_lap));
     update();
   }
 
@@ -166,7 +159,7 @@ function render(data, ctx) {
   });
 
   setDriver(code);
-  return null;
+  return () => resize.disconnect();
 }
 
 if (typeof document !== 'undefined') {
