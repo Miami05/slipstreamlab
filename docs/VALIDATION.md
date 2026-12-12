@@ -26,6 +26,25 @@ press). Record the result in the table below.
 Every ❌ becomes a test case and a detection fix. If ❌ is common, lower the
 confidence levels or stop showing that kind of finding.
 
+## Go-live rule (written 2026-12-13, before Qatar/Abu Dhabi were graded)
+
+Qatar (round 22) and Abu Dhabi (round 23) are the out-of-sample test: the accuracy
+fixes were tuned on the four races below, so only new races show whether they hold.
+No detection changes until both races are graded.
+
+**GO LIVE** only if all of these hold across both races together:
+
+1. At most **1 wrong** cause.
+2. **No wrong** cause at **high** confidence.
+3. No wrong cause in a pattern that is already "fixed" (rain, traffic / blue flags,
+   cooling) — that would mean the fix failed on new data.
+4. At least **5 checkable** findings (✅/🟡/❌). "Unknown" never counts as a pass;
+   fewer than 5 checkable = **NOT YET** (too little evidence), not GO.
+
+Every verdict needs a source URL and a quote checked on that page. A second model
+(Codex Astra) grades the same findings and quotes without seeing our verdicts;
+disagreements are listed.
+
 ## Results
 
 ### 2026 Las Vegas Grand Prix (round 21)
