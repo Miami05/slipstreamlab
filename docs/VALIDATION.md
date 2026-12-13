@@ -45,6 +45,21 @@ Every verdict needs a source URL and a quote checked on that page. A second mode
 (Codex Astra) grades the same findings and quotes without seeing our verdicts;
 disagreements are listed.
 
+### Extension (written 2026-12-13, before rounds 7–10 were graded)
+
+Qatar + Abu Dhabi gave too little evidence (3 checkable). The same test is extended to four more races that
+were never used for tuning: Barcelona (7), Austria (8), Silverstone (9), Spa (10), all after the Miami rule change
+(same energy rules as rounds 18–23). Graded with the current code, no detection changes until all four are done.
+
+**GO LIVE** only if, across all six out-of-sample races (7, 8, 9, 10, 22, 23) together:
+1. wrong causes are at most **10 %** of checkable findings,
+2. **no** wrong cause at high confidence among findings made with the current code (tyre wear is now capped at
+   medium; the Qatar Russell case was made before the cap and stays counted in rule 1),
+3. no wrong cause in an already fixed pattern (rain, traffic / blue flags, cooling),
+4. at least **12 checkable** findings. Fewer = NOT YET.
+Research: post-race quotes collected by Gemini Neon, every quote used for a verdict re-checked on its page;
+Codex Astra grades blind; disagreements listed.
+
 ## Results
 
 ### 2026 Las Vegas Grand Prix (round 21)
