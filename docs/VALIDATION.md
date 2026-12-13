@@ -204,6 +204,28 @@ traces alone cannot tell these apart. Next fix to try: say so in the label (e.g.
 worn tyres or a car problem") and/or detect a car problem from what follows (retirement, unplanned stop,
 car-problem race-control messages), then re-check the 52 cases with `evaluate --strict`.
 
+### Rule for the car-problem fix (written 2026-12-13, before any code change)
+
+Rounds 7–10, 18–23 are now **tuning data**: re-checking their 52 cases after the fix only shows regressions,
+never go-live evidence.
+
+**Hold-out for go-live:** rounds **11–17 and 24** (all after the Miami rule change). Their findings are not read
+until the fix is frozen and committed; then they are graded the same way (Neon quotes, re-checked at the source,
+Astra blind). Rounds 1–6 stay unused (1–3 are before the Miami change).
+
+**The fix:** (a) a driver who retires within 10 laps after a finding gets the label "… then retired on lap N
+(probably a car problem)"; (b) the tyre label becomes a hedge: "Slower over the stint (worn tyres or a car
+issue)". Race-control messages were checked and never name mechanical trouble, so they are not used.
+
+**Grading of the hedge, fixed in advance:** a hedged tyre finding whose real cause was a car problem is
+**not counted as right and not as wrong**: it leaves the checkable count and is listed separately as a
+"hedge hit". If hedge hits are more than a third of the checkable tyre findings, tyre findings are reported as
+not useful. The evaluator only counts a wrong case as fixed when the specific retirement signal names it
+(`CAUSE_WORDS` matches "probably a car problem", never the hedge wording).
+
+**GO LIVE** on the hold-out only if: wrong ≤ 10 % of checkable, at least 12 checkable, no wrong at high
+confidence, no wrong in an already fixed pattern.
+
 ## Summary after 4 races (19 findings, before the fixes)
 
 | ✅ Confirmed | 🟡 Plausible | ⬜ Unknown | ❌ Wrong |
