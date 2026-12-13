@@ -28,6 +28,36 @@ RETIRED_LEAD = {
 }
 
 
+# A car close ahead (the finding's own "why" says so) is the more likely cause: the label leads with it.
+CAR_AHEAD_LABEL = {
+    "battery_low": "Lost speed with a car close ahead (probably slipstream or traffic, maybe battery)",
+    "energy_saving": "Lifted off behind another car (probably traffic, maybe saving energy)",
+    "tyre_wear": "Got slower stuck behind another car (probably traffic, maybe worn tyres)",
+}
+CAR_AHEAD_MARKERS = ("another car was close ahead", "close behind another car")
+
+
+LAPPED_LABEL = "Lost speed while being lapped (maybe moving aside, maybe battery)"
+
+
+def contact_label(kind: str, lap: int) -> str:
+    return {
+        "battery_low": f"Lost speed after contact on lap {lap} (maybe damage, maybe battery)",
+        "energy_saving": f"Lifted off early after contact on lap {lap} (maybe damage, maybe saving energy)",
+        "tyre_wear": f"Got slower after contact on lap {lap} (probably damage, or worn tyres)",
+    }[kind]
+
+
+# Words that show a variant label still names the finding's own cause (evaluate: still "present").
+OWN_CAUSE_WORDS = {"battery_low": "battery", "energy_saving": "saving energy", "tyre_wear": "worn tyres"}
+
+
+def keeps_own_cause(kind: str, label: str) -> bool:
+    """A variant label (car ahead, contact) that still names the original cause, as one option."""
+    w = OWN_CAUSE_WORDS.get(kind)
+    return bool(w) and w in (label or "") and "retired" not in (label or "")
+
+
 def retired_label(kind: str, last_lap: int) -> str:
     return f"{RETIRED_LEAD[kind]}, then retired after lap {last_lap} (probably a car problem)"
 

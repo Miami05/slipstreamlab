@@ -246,6 +246,8 @@ def detect(rd: model.RaceData, traces: dict | None = None, straights: list[Strai
             if c or l:
                 feats[(dn, lap, s.idx)] = {"clip": c, "lift": l}
     # A driver being lapped (blue flag) eases off to let the leader by: no lift finding from those laps.
+    # A speed drop there is kept but labelled "while being lapped" in build.mark_lapped (Monza Bottas 2026
+    # was being lapped; Sao Paulo Bortoleto 2026 on a blue-flag lap really was short of battery).
     blue = ({(int(d), int(l)) for d, l, b in zip(rd.laps.driver_number, rd.laps.lap_number, rd.laps.blue) if b}
             if "blue" in rd.laps else set())
     drop_blue_lifts(feats, blue)
@@ -256,7 +258,7 @@ def detect(rd: model.RaceData, traces: dict | None = None, straights: list[Strai
 
 def drop_blue_lifts(feats: dict, blue: set) -> None:
     """A driver under a blue flag (being lapped) eases off to let the leader by: remove the lift
-    feature of those laps (his full-throttle speed fall is kept, that is not a driver action)."""
+    feature of those laps (his full-throttle speed fall is kept and labelled in build.mark_lapped)."""
     for (dn, lap, si), v in feats.items():
         if v["lift"] and (dn, lap) in blue:
             v["lift"] = None

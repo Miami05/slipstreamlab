@@ -28,7 +28,7 @@ LAP_TOLERANCE = 3
 CAUSE_WORDS = {
     "rain": ("rain", "wet"),
     "traffic": ("traffic", "stuck behind"),
-    "blue_flags": ("blue flag", "lapped", "traffic"),
+    "blue_flags": ("blue flag", "being lapped", "traffic"),
     "cooling": ("cooling",),
     "engine_power_cut": ("less power for most of the race",),
     "damage": ("damage",),
@@ -69,8 +69,9 @@ def classify(case: dict, moments: list[dict]) -> tuple[str, dict | None]:
     same_kind = [m for m in near if m["kind"] == case["kind"]]
     if same_kind:
         m = min(same_kind, key=lambda m: abs(int(m["lap"]) - int(case["lap"])))
-        if m["label"] == story.KIND_LABEL.get(m["kind"]):
-            return "present", m
+        if (m["label"] in (story.KIND_LABEL.get(m["kind"]), case.get("original_label"))
+                or story.keeps_own_cause(m["kind"], m["label"])):
+            return "present", m     # a variant label (car ahead, contact) that still names the original cause
         return "relabelled", m
     # another kind close by counts as the same finding relabelled only when it names the true cause;
     # otherwise it is an unrelated new finding and the case itself is gone

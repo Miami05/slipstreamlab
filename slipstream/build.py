@@ -214,6 +214,63 @@ def _wear_moment(rd, df, f):
             "norm": f.score / REF_SCORE["tyre_wear"]}
 
 
+def mark_car_ahead(cands: list[dict]) -> None:
+    """The finding's own text says a car close ahead can explain it: then the label leads with that
+    (Zandvoort Hamilton, Madrid Antonelli, Baku Bearman 2026 were all traffic)."""
+    for m in cands:
+        if m["kind"] in story.CAR_AHEAD_LABEL and any(k in m["why"] for k in story.CAR_AHEAD_MARKERS):
+            m["label"] = story.CAR_AHEAD_LABEL[m["kind"]]
+
+
+def mark_lapped(rd, cands: list[dict]) -> None:
+    """A speed drop on a lap where he was shown a blue flag: moving aside for the leader looks the same."""
+    if "blue" not in rd.laps:
+        return
+    blue = {(int(d), int(l)) for d, l, b in zip(rd.laps.driver_number, rd.laps.lap_number, rd.laps.blue) if b}
+    for m in cands:
+        if m["kind"] == "battery_low" and (int(m["driver"]), int(m["lap"])) in blue:
+            m["label"] = story.LAPPED_LABEL
+            m["why"] += "; he was being lapped (blue flag) on this lap, so moving aside for the leader can explain it"
+
+
+
+
+def contact_laps(rd, dn: int) -> list[int]:
+    """The driver's own laps on which race control noted an incident between him and another car."""
+    rc = getattr(rd, "rc", None)
+    if rc is None or len(rc) == 0 or "message" not in rc:
+        return []
+    code = rd.code(dn)
+    msg = rc["message"].astype(str).str.upper()
+    # contact = a collision is named, or the incident names no other offence ("... UNDER INVESTIGATION")
+    offence = msg.str.split(" - ", n=1).str[1].fillna("").str.replace(r"\(\d{2}:\d{2}:\d{2}\)", "", regex=True).str.strip()
+    sel = rc[msg.str.contains("INCIDENT INVOLVING CARS", regex=False)
+             & msg.str.contains(f"{int(dn)} ({code})", regex=False)
+             & (msg.str.contains("COLLISION", regex=False) | (offence == ""))
+             & ~msg.str.contains("REVIEWED|NO FURTHER|DECISION|PENALTY SERVED", regex=True)]
+    laps = []
+    for r in sel.itertuples():
+        ep = getattr(r, "epoch", None)
+        lap = _lap_at(rd, dn, float(ep)) if ep is not None and np.isfinite(ep) else None
+        if lap is not None:
+            laps.append(lap)
+    return sorted(set(laps))
+
+
+def mark_contact(rd, cands: list[dict]) -> None:
+    """Contact with another car before the finding: damage is a likely cause (Spa Piastri, Baku Lawson 2026)."""
+    for m in cands:
+        if m["kind"] not in story.CAR_AHEAD_LABEL:
+            continue
+        before = [l for l in contact_laps(rd, m["driver"]) if l <= int(m["lap"])]
+        if before:
+            lap = before[-1]
+            m["label"] = story.contact_label(m["kind"], lap)
+            m["why"] += f"; race control noted an incident between him and another car on lap {lap}, so damage may be the cause"
+            if m["confidence"] == "high":
+                m["confidence"] = "medium"
+
+
 def mark_retirements(rd, cands: list[dict], within: int = story.RETIRED_WITHIN_LAPS) -> None:
     """A driver who retired within `within` laps after a finding probably had a car problem.
 
@@ -303,16 +360,20 @@ def _lap_at(rd, dn: int, epoch: float | None) -> int | None:
 
 
 def build(year: int, rnd: int | None = None, latest: bool = False, out_root: Path | None = None,
-          log=print, refresh: bool = False) -> dict:
-    """Build one race. refresh=True ignores the OpenF1 disk cache for this race (and refills it)."""
+          log=print, refresh: bool = False, *, session: dict | None = None) -> dict:
+    """Build a round, the latest race or a session already selected by raceday.
+
+    refresh=True ignores the OpenF1 disk cache for this race and refills it.
+    """
     with openf1.refreshing(refresh):
-        return _build(year, rnd, latest, out_root, log)
+        if session is None:
+            session = model.latest_session(year) if latest else model.session_for_round(year, rnd)
+        return _build(year, session, out_root, log)
 
 
-def _build(year, rnd, latest, out_root, log) -> dict:
+def _build(year, session, out_root, log) -> dict:
     t_start = time.time()
     out_root = out_root or WEB_DATA
-    session = model.latest_session(year) if latest else model.session_for_round(year, rnd)
     rnd = session["round"]
     location = session["location"]
     slug = model.make_slug(year, rnd, location)
@@ -362,7 +423,10 @@ def _build(year, rnd, latest, out_root, log) -> dict:
         for m in cands:
             m["confidence"] = "low"        # flags unknown: safety-car / yellow / blue-flag laps were not left out
             m["why"] += "; race-control flags were unavailable, so safety-car and yellow-flag laps could not be left out"
-    mark_retirements(rd, cands)
+    mark_car_ahead(cands)
+    mark_lapped(rd, cands)
+    mark_contact(rd, cands)
+    mark_retirements(rd, cands)          # last: a retirement names the car, whatever came before
     chosen = select_moments(cands)
 
     # --- race.json ----------------------------------------------------------

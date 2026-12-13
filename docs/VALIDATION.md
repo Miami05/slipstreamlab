@@ -269,6 +269,25 @@ ahead "can explain it" still lead with a cause; (3) slipstream/tow and damage.
 findings: fewer than the 12 checkable needed), and rounds 1–3 ran under the earlier energy rules. So **the next
 clean test is the first 2027 races** (new energy rules: thresholds must be re-checked first). Hosting stays off.
 
+### Fixes after the hold-out (2026-12-13) — tuning only, not go-live evidence
+
+All graded rounds are tuning data now; these numbers only show that nothing regressed.
+- **Being lapped:** a speed drop on a blue-flag lap is labelled "Lost speed while being lapped (maybe moving
+  aside, maybe battery)" (Monza Bottas). Deleting those findings was tried and rejected: it also removed São
+  Paulo Bortoleto, whose own quote supports the battery.
+- **A car close ahead:** when the finding's own text says so, the label leads with it ("probably slipstream or
+  traffic, maybe battery" / "probably traffic, maybe saving energy / worn tyres").
+- **Contact:** a two-car incident in race control before the finding (a collision, or no other offence named)
+  gives "… after contact on lap N (maybe damage …)" (Spa Piastri, Baku Lawson). Incidents for track limits,
+  driving erratically etc. are ignored (Zandvoort Hamilton).
+- Not fixable from public data: losing a slipstream with no car close ahead (Monza Norris), damage that race
+  control never investigated (Qatar Russell), mechanical problems without a retirement (Austria Verstappen),
+  team orders (Austria Lindblad).
+
+`evaluate --strict` on all 86 cases: wrong fixed **12 of 17** (was 7), plausible/confirmed kept **33 of 34**
+(Las Vegas Verstappen was lost before today). A variant label that still names the original cause as one
+option counts as the same finding.
+
 ## Summary after 4 races (19 findings, before the fixes)
 
 | ✅ Confirmed | 🟡 Plausible | ⬜ Unknown | ❌ Wrong |
