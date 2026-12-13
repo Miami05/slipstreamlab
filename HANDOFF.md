@@ -1,9 +1,11 @@
 # Handoff — SlipstreamLab
 
-_Last updated: 2026-12-13 end of day (branch `validation/qatar-abu-dhabi-2026`, pushed to GitHub, no PR)_
+_Last updated: 2026-12-13 end of day (merged to main via PR #1; the Race-day review workflow is DISABLED until 2027)_
 
 ## Current state (end of 2026-12-13)
-**Validation: NOT YET. Hosting stays off.** Everything is committed and pushed; CI is green. No PR opened.
+**Validation: NOT YET. Hosting stays off.** Merged to main (PR #1). **The Race-day review workflow is disabled**
+(`gh workflow disable`): with the year still 2026 it would have built Abu Dhabi and opened a public issue.
+Re-enable in February 2027, after the threshold check: `gh workflow enable "Race-day review"`.
 
 **Done today** (details in [VALIDATION.md](docs/VALIDATION.md), [RACE_DAY.md](docs/RACE_DAY.md),
 [DATA_CONTRACT.md](docs/DATA_CONTRACT.md)):
@@ -106,7 +108,7 @@ and the Antigravity CLI (`agy`) logged in.
   and sent a push notification). Validation was then done by hand on 2026-12-13 (see VALIDATION.md).
 
 ## Next steps (suggested order)
-1. Owner: repo visibility, then PR/merge (activates the race-day schedule on main).
+1. February 2027: re-check thresholds (below), then `gh workflow enable "Race-day review"`.
 2. Before the 2027 opener (Bahrain, 12–14 Mar 2027): re-check thresholds for the 2027 energy rules (MGU-K 300 kW,
    4.5 MJ, 375 kW harvest; Bahrain testing 24–27 Feb) and the [round-1 checklist](docs/RACE_DAY.md)
    (OpenF1 team_name strings, Alpine "Gucci Racing" rename unverified).
