@@ -35,8 +35,13 @@ def _complete(slug: str, session: dict, marker: Path) -> bool:
         return False
 
 
+# Every review issue starts with this: the findings have not passed docs/VALIDATION.md yet.
+UNVALIDATED_BANNER = ("> **Unvalidated draft.** These findings have not passed the go-live check in "
+                      "docs/VALIDATION.md. They are material to grade, not results to share.")
+
+
 def summary(year: int, race: dict) -> str:
-    lines = [f"# {race['name']} · {race['date']}", ""]
+    lines = [f"# {race['name']} · {race['date']}", "", UNVALIDATED_BANNER, ""]
     if year >= 2027 and not re.search(r"^#{1,6}[ \t]+.*\b2027\b", VALIDATION.read_text(encoding="utf-8"), re.M):
         lines += ["> **2027: thresholds not re-checked for the new energy rules "
                   "(MGU-K 300 kW, 4.5 MJ, 375 kW harvest)**", ""]

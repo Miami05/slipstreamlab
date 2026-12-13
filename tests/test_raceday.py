@@ -168,3 +168,9 @@ def test_evaluation_error_does_not_block_review(pipeline, monkeypatch):
     monkeypatch.setattr(raceday.evaluate, "run", unavailable)
     assert raceday.run(2027) == 0
     assert (raceday.OUT_DIR / "raceday" / SLUG / "summary.md").is_file()
+
+
+def test_every_summary_starts_with_the_unvalidated_banner():
+    text = raceday.summary(2027, dict(RACE, moments=[]))
+    first = text.splitlines()[:4]
+    assert raceday.UNVALIDATED_BANNER in first
