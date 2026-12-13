@@ -30,9 +30,10 @@ CAUSE_WORDS = {
     "traffic": ("traffic", "stuck behind"),
     "blue_flags": ("blue flag", "lapped", "traffic"),
     "cooling": ("cooling",),
-    "engine_power_cut": ("car problem", "less power for most of the race"),
+    "engine_power_cut": ("less power for most of the race",),
     "damage": ("damage",),
-    "car_problem": ("car problem",),
+    # only the specific retirement signal counts; the tyre hedge ("or a car issue") never does
+    "car_problem": ("probably a car problem",),
     "team_order": ("team order",),
 }
 CAUSE_KINDS = {"engine_power_cut": {"power_cut"}}

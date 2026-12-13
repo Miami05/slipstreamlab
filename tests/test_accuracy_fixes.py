@@ -520,3 +520,42 @@ def test_evaluate_counts_a_lost_plausible_case_as_a_regression_and_checks_the_co
     st, m = evaluate.classify(cool, [moment("HUL", "energy_saving", 67, label="Probably saving energy")])
     assert evaluate.judge(cool, st, m) is False
     assert evaluate.evaluate([plaus], {})[0]["status"] == "no data"
+
+
+# --- car problems read as tyres/power (rounds 7-10, 22): a retirement soon after names the car -----------------
+
+def _retire_rd(dnf, laps):
+    import pandas as pd
+    class RD:
+        result = pd.DataFrame([{"driver_number": 77, "dnf": dnf, "number_of_laps": laps}])
+    return RD()
+
+
+def _cand(kind, lap):
+    return {"driver": 77, "kind": kind, "lap": lap, "why": "w", "caption": "c."}
+
+
+def test_retirement_within_ten_laps_relabels_as_a_car_problem():
+    from slipstream import build
+    cands = [_cand("tyre_wear", 7), _cand("battery_low", 7), _cand("energy_saving", 7)]
+    build.mark_retirements(_retire_rd(True, 15), cands)
+    assert cands[0]["label"] == "Got slower, then retired after lap 15 (probably a car problem)"
+    assert cands[1]["label"].startswith("Lost power, then retired after lap 15")
+    assert all(story.is_hedged(c["label"]) for c in cands)
+    assert "retired after lap 15" in cands[0]["why"] and "retired after lap 15" in cands[0]["caption"]
+
+
+def test_late_or_no_retirement_keeps_the_normal_label():
+    from slipstream import build
+    late, finished, power_cut = _cand("tyre_wear", 49), _cand("tyre_wear", 49), _cand("power_cut", 60)
+    build.mark_retirements(_retire_rd(True, 62), [late, power_cut])     # 13 laps later: unrelated
+    build.mark_retirements(_retire_rd(False, 70), [finished])
+    assert "label" not in late and "label" not in finished and "label" not in power_cut
+
+
+def test_the_tyre_hedge_never_counts_as_naming_a_car_problem():
+    from slipstream import evaluate
+    hedge = {"kind": "tyre_wear", "label": story.KIND_LABEL["tyre_wear"]}
+    retired = {"kind": "tyre_wear", "label": story.retired_label("tyre_wear", 15)}
+    assert not evaluate.matches_cause(hedge, "car_problem")
+    assert evaluate.matches_cause(retired, "car_problem")

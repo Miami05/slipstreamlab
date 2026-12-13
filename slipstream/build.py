@@ -214,6 +214,27 @@ def _wear_moment(rd, df, f):
             "norm": f.score / REF_SCORE["tyre_wear"]}
 
 
+def mark_retirements(rd, cands: list[dict], within: int = story.RETIRED_WITHIN_LAPS) -> None:
+    """A driver who retired within `within` laps after a finding probably had a car problem.
+
+    Lap times and speed traces cannot tell a failing car from worn tyres or an empty battery, but a
+    retirement soon after can. The label then names the retirement instead of the guessed cause.
+    (Race-control messages were checked too: they never name mechanical trouble.)
+    """
+    res = rd.result
+    for m in cands:
+        if m["kind"] not in story.RETIRED_LEAD:
+            continue
+        row = res[res.driver_number == m["driver"]]
+        if not len(row) or not bool(row.iloc[0].get("dnf")):
+            continue
+        last = model.as_int(row.iloc[0].get("number_of_laps"))
+        if 0 <= last - int(m["lap"]) <= within:
+            m["label"] = story.retired_label(m["kind"], last)
+            m["why"] += f"; he retired after lap {last}, so a problem with the car is the more likely cause"
+            m["caption"] += f" He retired after lap {last}, so a problem with the car is the more likely cause."
+
+
 def select_moments(cands: list[dict]) -> list[dict]:
     ranked = sorted(cands, key=lambda m: (-CONF_RANK[m["confidence"]], -m["norm"]))
     # prefer fewer honest moments: low-confidence ones only fill in when there is little else
@@ -341,6 +362,7 @@ def _build(year, rnd, latest, out_root, log) -> dict:
         for m in cands:
             m["confidence"] = "low"        # flags unknown: safety-car / yellow / blue-flag laps were not left out
             m["why"] += "; race-control flags were unavailable, so safety-car and yellow-flag laps could not be left out"
+    mark_retirements(rd, cands)
     chosen = select_moments(cands)
 
     # --- race.json ----------------------------------------------------------
@@ -351,7 +373,7 @@ def _build(year, rnd, latest, out_root, log) -> dict:
     for i, m in enumerate(chosen, 1):
         caption = m["caption"] + (" We are not very sure about this one." if m["confidence"] == "low" else "")
         moments.append({"id": f"m{i}", "driver": rd.code(m["driver"]), "lap": int(m["lap"]),
-                        "lap_label": f"Lap {m['lap']}", "kind": m["kind"], "label": story.KIND_LABEL[m["kind"]],
+                        "lap_label": f"Lap {m['lap']}", "kind": m["kind"], "label": m.get("label") or story.KIND_LABEL[m["kind"]],
                         "confidence": m["confidence"], "why": m["why"], "chart": m["chart"],
                         "caption": caption})
     sc_laps = rd.safety_car_laps()

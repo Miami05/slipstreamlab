@@ -93,7 +93,7 @@ test('traffic, gap and time formatting', () => {
 test('moment kinds and confidence', () => {
   assert.equal(kindInfo('battery_low').bg, '#2E2547');
   assert.equal(kindInfo('energy_saving').fg, '#9CC8FF');
-  assert.equal(kindInfo('tyre_wear').label, 'Tyres probably wore out');
+  assert.equal(kindInfo('tyre_wear').label, 'Got slower and stayed slower (probably worn tyres, or a car issue)');
   assert.equal(kindInfo('battery_low').label, 'Lost power (maybe battery)');
   assert.equal(kindInfo('energy_saving').label, 'Lifted off early (probably saving energy or cooling the car)');
   assert.equal(kindInfo('power_cut').label, 'Had less power for most of the race (probably a car problem)');

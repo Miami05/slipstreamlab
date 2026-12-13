@@ -83,7 +83,7 @@ by the session's `gmt_offset`), so a Saturday-night race in Las Vegas is
   the website and validator still accept it so it can be switched back on without a contract change.
   Website labels: `battery_low` → "Lost power (maybe battery)",
   `energy_saving` → "Lifted off early (probably saving energy or cooling the car)",
-  `tyre_wear` → "Tyres probably wore out",
+  `tyre_wear` → "Got slower and stayed slower (probably worn tyres, or a car issue)" (or, when the driver retired within 10 laps, "Got slower, then retired after lap N (probably a car problem)"; same pattern for battery_low and energy_saving),
   `power_cut` → "Had less power for most of the race (probably a car problem)".
   The pipeline also writes `label` (the website's pill uses its own mapping in
   `web/assets/common.js` for these four kinds, so both must say the same).
