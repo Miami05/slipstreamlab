@@ -244,7 +244,10 @@ flags we cannot see, or a mistake; we cannot tell these apart from the numbers.
    end of the slick stint that led to the switch is the rain, not the rubber). If the driver was
    in traffic on most of the slow laps and on at least 5 of them, the finding is dropped (it is
    traffic); with fewer than 5 such laps it stays but with `low` confidence and says so. "High"
-   needs at least 5 clean (not-in-traffic) slow laps.
+   on points needs at least 5 clean (not-in-traffic) slow laps.
+   **Never "high" (2026-12-13).** Like `battery_low`, `tyre_wear` is capped at *medium*: lap times
+   alone cannot tell worn tyres from car damage. Russell (Qatar 2026) lost about 0.75 s a lap to a
+   floor damaged on lap 1-2, and the tool called it high-confidence tyre wear.
    If the field's median lap time rose by half as much or more over the same
    laps (weather, track state), or if two or more other drivers show a rise
    starting on the same lap (traffic, a restart), the confidence is forced to

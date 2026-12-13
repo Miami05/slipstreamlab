@@ -14,9 +14,54 @@ import re
 KIND_LABEL = {
     "battery_low": "Lost power (maybe battery)",
     "energy_saving": "Lifted off early (probably saving energy or cooling the car)",
-    "tyre_wear": "Tyres probably wore out",
+    # Lap times alone cannot tell worn tyres from damage or a mechanical problem (rounds 7-10, 22:
+    # overheating, a gearbox, floor damage and a rear-end problem all looked like tyre wear).
+    "tyre_wear": "Got slower and stayed slower (probably worn tyres, or a car issue)",
     "power_cut": "Had less power for most of the race (probably a car problem)",
 }
+# A driver who retires soon after a finding probably had a car problem: said instead of the cause.
+RETIRED_WITHIN_LAPS = 10
+RETIRED_LEAD = {
+    "battery_low": "Lost power",
+    "energy_saving": "Lifted off early",
+    "tyre_wear": "Got slower",
+}
+
+
+# A car close ahead (the finding's own "why" says so) is the more likely cause: the label leads with it.
+CAR_AHEAD_LABEL = {
+    "battery_low": "Lost speed with a car close ahead (probably slipstream or traffic, maybe battery)",
+    "energy_saving": "Lifted off behind another car (probably traffic, maybe saving energy)",
+    "tyre_wear": "Got slower stuck behind another car (probably traffic, maybe worn tyres)",
+}
+CAR_AHEAD_MARKERS = ("another car was close ahead", "close behind another car")
+
+
+LAPPED_LABEL = "Lost speed while being lapped (maybe moving aside, maybe battery)"
+
+
+def contact_label(kind: str, lap: int) -> str:
+    return {
+        "battery_low": f"Lost speed after contact on lap {lap} (maybe damage, maybe battery)",
+        "energy_saving": f"Lifted off early after contact on lap {lap} (maybe damage, maybe saving energy)",
+        "tyre_wear": f"Got slower after contact on lap {lap} (probably damage, or worn tyres)",
+    }[kind]
+
+
+# Words that show a variant label still names the finding's own cause (evaluate: still "present").
+OWN_CAUSE_WORDS = {"battery_low": "battery", "energy_saving": "saving energy", "tyre_wear": "worn tyres"}
+
+
+def keeps_own_cause(kind: str, label: str) -> bool:
+    """A variant label (car ahead, contact) that still names the original cause, as one option."""
+    w = OWN_CAUSE_WORDS.get(kind)
+    return bool(w) and w in (label or "") and "retired" not in (label or "")
+
+
+def retired_label(kind: str, last_lap: int) -> str:
+    return f"{RETIRED_LEAD[kind]}, then retired after lap {last_lap} (probably a car problem)"
+
+
 HEDGE_RE = re.compile(r"\b(probably|likely|maybe|possibly|may be|might)\b", re.I)
 
 
@@ -189,10 +234,11 @@ def speed_moment(kind: str, last: str, lap: int, value: float, score: float, oth
 def wear_moment(last: str, start_lap: int, rise: float, first_lap: int, last_lap: int) -> dict:
     return {
         "chart_title": f"{last}'s lap times · laps {first_lap} to {last_lap}",
-        "zone_label": "Tyres probably worn from here",
+        "zone_label": "Probably worn tyres from here",
         "caption": (f"{last}'s lap times, adjusted for the fuel burning off, climbed by about "
-                    f"{rise:.1f} seconds from lap {start_lap}. The tyres had probably worn out."),
-        "social_title": f"{last}'s tyres probably wore out. Lap times fell off from lap {start_lap}.",
+                    f"{rise:.1f} seconds from lap {start_lap}. Probably worn tyres, though damage or a "
+                    f"problem with the car looks the same in lap times."),
+        "social_title": f"{last}'s lap times fell off from lap {start_lap}, probably worn tyres.",
         "social_sentence": f"About {rise:.1f} seconds slower per lap, and it stayed that way.",
         "big": f"+{rise:.1f} s",
     }

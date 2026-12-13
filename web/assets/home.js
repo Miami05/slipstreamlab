@@ -1,22 +1,24 @@
 // Screen 1: What happened
 import {
   bootPage, el, svgEl, clear, fetchJSON, driverMap, lastName, colorFor, lightenForText,
-  mixWithWhite, colorsClose, kindInfo, confidenceLevel, confidenceWord, safeFileName, isNum, niceTicks,
+  mixWithWhite, colorsClose, kindInfo, confidenceWord, safeFileName, isNum, niceTicks, clamp, withFigures,
 } from './common.js';
 
 const W = 600;
 const H = 270;
-const PLOT = { x0: 52, x1: 590, yAxis: 220, yTop: 46, yBot: 206 };
 const FONT = 'Inter, system-ui, sans-serif';
+const MONO = '"JetBrains Mono", monospace';
 
 /** Draw one moment's chart into `svg` (cleared first). */
-export function drawChart(svg, chart, drivers, ariaText) {
+export function drawChart(svg, chart, drivers, ariaText, width = W) {
   clear(svg);
-  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.setAttribute('viewBox', '0 0 ' + width + ' ' + H);
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', ariaText);
 
   const isLaps = chart.type === 'laptime';
+  // Keep the last 96 units free of lines, grid and shading for driver names.
+  const PLOT = { x0: isLaps ? 52 : 36, x1: width - 96, yAxis: 220, yTop: 60, yBot: 204 };
   const series = (Array.isArray(chart.series) ? chart.series : [])
     .map((s) => ({
       driver: s && s.driver,
@@ -33,7 +35,7 @@ export function drawChart(svg, chart, drivers, ariaText) {
     }
   }
   if (!series.length) { xmin = 0; xmax = 1; ymin = 0; ymax = 1; }
-  const xScale = (x) => PLOT.x0 + ((x - xmin) / (xmax - xmin || 1)) * (PLOT.x1 - PLOT.x0 - 6);
+  const xScale = (x) => PLOT.x0 + ((x - xmin) / (xmax - xmin || 1)) * (PLOT.x1 - PLOT.x0);
   const yScale = (y) => PLOT.yBot - ((y - ymin) / (ymax - ymin || 1)) * (PLOT.yBot - PLOT.yTop);
 
   // Dashed grey zone
@@ -42,15 +44,16 @@ export function drawChart(svg, chart, drivers, ariaText) {
     const zx0 = Math.max(PLOT.x0, Math.min(xScale(zone[0]), xScale(zone[1])));
     const zx1 = Math.min(PLOT.x1, Math.max(xScale(zone[0]), xScale(zone[1])));
     svg.appendChild(svgEl('rect', {
-      x: zx0.toFixed(1), y: 10, width: Math.max(2, zx1 - zx0).toFixed(1), height: PLOT.yAxis - 10,
+      x: zx0.toFixed(1), y: 24, width: Math.max(2, zx1 - zx0).toFixed(1), height: PLOT.yAxis - 24,
       fill: '#9AA4B2', 'fill-opacity': 0.08, stroke: '#9AA4B2', 'stroke-opacity': 0.5, 'stroke-dasharray': '6 6',
     }));
     if (chart.zone_label) {
       const label = String(chart.zone_label);
-      const fits = zx0 + 8 + label.length * 7.6 <= PLOT.x1;
+      const size = width < 400 ? 12 : 14;
+      const start = clamp(zx0 + 8, 4, Math.max(4, width - label.length * size * 0.6 - 8));
       svg.appendChild(svgEl('text', {
-        x: (fits ? zx0 + 8 : Math.min(PLOT.x1, zx1) - 8).toFixed(1), y: 30, fill: '#C9D1DB', 'font-size': 14,
-        'font-family': FONT, 'text-anchor': fits ? 'start' : 'end', text: label,
+        x: start.toFixed(1), y: 40, fill: '#C9D1DB', 'font-size': size,
+        'font-family': FONT, text: label,
       }));
     }
   }
@@ -62,7 +65,7 @@ export function drawChart(svg, chart, drivers, ariaText) {
       if (y < PLOT.yTop - 2 || y > PLOT.yBot + 2) continue;
       svg.appendChild(svgEl('line', { x1: PLOT.x0, y1: y.toFixed(1), x2: PLOT.x1, y2: y.toFixed(1), stroke: '#262C36' }));
       svg.appendChild(svgEl('text', {
-        x: PLOT.x0 - 6, y: (y + 4).toFixed(1), fill: '#9AA4B2', 'font-size': 11, 'font-family': FONT,
+        x: PLOT.x0 - 4, y: (y + 4).toFixed(1), fill: '#9AA4B2', 'font-size': 11, 'font-family': MONO,
         'text-anchor': 'end', text: isLaps ? t.toFixed(1) + ' s' : String(Math.round(t)),
       }));
     }
@@ -71,10 +74,10 @@ export function drawChart(svg, chart, drivers, ariaText) {
   // Axes + labels
   svg.appendChild(svgEl('line', { x1: PLOT.x0, y1: PLOT.yAxis, x2: PLOT.x1, y2: PLOT.yAxis, stroke: '#333B47' }));
   svg.appendChild(svgEl('text', { x: 4, y: 16, fill: '#9AA4B2', 'font-size': 12, 'font-family': FONT, text: chart.y_label || (isLaps ? 'Lap time (higher = slower)' : 'Speed') }));
-  svg.appendChild(svgEl('text', { x: PLOT.x0, y: 250, fill: '#9AA4B2', 'font-size': 13, 'font-family': FONT, text: chart.x_label || (isLaps ? 'Laps →' : 'Along the straight →') }));
+  svg.appendChild(svgEl('text', { x: PLOT.x0, y: isLaps ? 260 : 244, fill: '#9AA4B2', 'font-size': 13, 'font-family': FONT, text: chart.x_label || (isLaps ? 'Laps →' : 'Along the straight →') }));
   if (isLaps && series.length) {
-    svg.appendChild(svgEl('text', { x: PLOT.x0, y: 236, fill: '#9AA4B2', 'font-size': 11, 'font-family': FONT, text: 'Lap ' + Math.round(xmin) }));
-    svg.appendChild(svgEl('text', { x: PLOT.x1, y: 236, fill: '#9AA4B2', 'font-size': 11, 'font-family': FONT, 'text-anchor': 'end', text: 'Lap ' + Math.round(xmax) }));
+    svg.appendChild(svgEl('text', { x: PLOT.x0, y: 240, fill: '#9AA4B2', 'font-size': 11, 'font-family': MONO, text: 'Lap ' + Math.round(xmin) }));
+    svg.appendChild(svgEl('text', { x: PLOT.x1, y: 240, fill: '#9AA4B2', 'font-size': 11, 'font-family': MONO, 'text-anchor': 'end', text: 'Lap ' + Math.round(xmax) }));
   }
 
   // Lines and direct labels (team colour; teammates get a lighter dashed line)
@@ -94,22 +97,21 @@ export function drawChart(svg, chart, drivers, ariaText) {
     const last = s.pts[s.pts.length - 1];
     ends.push({ s, color: stroke, y: yScale(last[1]) });
   });
-  // keep end labels apart
-  const placed = ends.map((e) => ({ ...e, ly: Math.max(24, Math.min(214, e.y - 10)) }));
-  if (placed.length === 2 && Math.abs(placed[0].ly - placed[1].ly) < 20) {
-    const lower = placed[0].y > placed[1].y ? placed[0] : placed[1];
-    const upper = lower === placed[0] ? placed[1] : placed[0];
-    upper.ly = Math.max(24, Math.min(upper.y - 10, lower.y - 30));
-    lower.ly = Math.min(214, Math.max(lower.y + 20, upper.ly + 22));
+  ends.sort((a, b) => a.y - b.y);
+  const gap = 24;
+  if (ends.length === 2 && ends[1].y - ends[0].y < gap) {
+    const top = clamp((ends[0].y + ends[1].y - gap) / 2, PLOT.yTop, PLOT.yBot - gap);
+    ends[0].y = top;
+    ends[1].y = top + gap;
   }
-  placed.forEach((e) => {
+  ends.forEach((e) => {
     svg.appendChild(svgEl('text', {
-      x: PLOT.x1 - 6, y: e.ly.toFixed(1), fill: lightenForText(e.color), 'font-size': 14, 'font-weight': 600,
-      'font-family': FONT, 'text-anchor': 'end', text: lastName(drivers, e.s.driver),
+      class: 'series-name', x: PLOT.x1 + 8, y: (e.y + 4).toFixed(1), fill: lightenForText(e.color),
+      'font-size': 14, 'font-weight': 500, 'font-family': FONT, text: lastName(drivers, e.s.driver),
     }));
   });
 
-  svg.appendChild(svgEl('text', { x: PLOT.x1, y: 264, fill: '#6B7380', 'font-size': 12, 'font-family': 'Space Grotesk, sans-serif', 'text-anchor': 'end', text: 'SlipstreamLab' }));
+  svg.appendChild(svgEl('text', { x: width - 4, y: 260, fill: '#9AA4B2', 'font-size': 12, 'font-family': 'Space Grotesk, sans-serif', 'text-anchor': 'end', text: 'SlipstreamLab' }));
 }
 
 /** Serialise the chart SVG, draw it on a 2x canvas with a title, and download a PNG. */
@@ -141,7 +143,7 @@ export async function saveChartImage(svg, title, fileName) {
     ctx.fillStyle = '#E6EAF0';
     ctx.textBaseline = 'alphabetic';
     do {
-      ctx.font = '700 ' + size + 'px "Space Grotesk", Inter, system-ui, sans-serif';
+      ctx.font = '500 ' + size + 'px "Space Grotesk", Inter, system-ui, sans-serif';
       size -= 1;
     } while (ctx.measureText(title).width > W && size > 12);
     ctx.fillText(title, pad, 38);
@@ -161,6 +163,14 @@ export async function saveChartImage(svg, title, fileName) {
   }
 }
 
+function confidenceTag(moment) {
+  // The feed has no separate evidence count. Only quote an explicit duration
+  // or repetition count, never the lap number or the range shown on the chart.
+  const count = /\b(?:repeated on|stayed slower for) (\d+ (?:clean )?laps?)\b/i.exec(moment.why);
+  const text = confidenceWord(moment.confidence) + ' confidence' + (count ? ' · ' + count[1] : '');
+  return el('span', { class: 'confidence', text });
+}
+
 function render(race, ctx) {
   const content = ctx.content;
   const drivers = driverMap(race.drivers);
@@ -168,7 +178,7 @@ function render(race, ctx) {
   const headline = race.headline || {};
 
   content.appendChild(el('section', { class: 'headline', style: 'display:flex;flex-direction:column;gap:12px' },
-    el('h1', { text: headline.title || race.name || 'Race report' }),
+    el('h1', null, withFigures((headline.title || race.name || 'Race report').replace(/\.(?=\s*\(Demo\)$|$)/, ''))),
     headline.text ? el('p', { class: 'lede', text: headline.text }) : null));
 
   if (!moments.length) {
@@ -203,35 +213,34 @@ function render(race, ctx) {
   let selected = 0;
   const buttons = moments.map((m, i) => {
     const info = kindInfo(m.kind, m.label);
-    const level = confidenceLevel(m.confidence);
     const btn = el('button', { type: 'button', class: 'moment', 'aria-pressed': 'false', onclick: () => select(i) },
       el('span', { class: 'moment-name' },
         el('span', { class: 'moment-bar', style: 'background:' + colorFor(drivers, m.driver), 'aria-hidden': 'true' }),
         lastName(drivers, m.driver)),
       el('span', { class: 'moment-when', text: m.lap_label || (m.lap ? 'Lap ' + m.lap : '') }),
-      el('span', { class: 'pill', style: 'background:' + info.bg + ';color:' + info.fg, text: info.label }),
-      el('span', { class: 'moment-conf' },
-        el('span', { class: 'meter', 'aria-hidden': 'true' },
-          [1, 2, 3].map((n) => el('span', { class: n <= level ? 'on' : null }))),
-        el('span', { text: confidenceWord(m.confidence) + ' confidence' }),
-        el('span', { class: 'badge', hidden: true, text: 'Viewing' })));
+      el('span', { class: 'cause', style: '--cause:' + info.fg, text: info.label }),
+      confidenceTag(m));
     list.appendChild(el('li', null, btn));
     return btn;
   });
+
+  function redraw() {
+    const m = moments[selected];
+    drawChart(svg, m.chart, drivers, titleEl.textContent + '. ' + (m.caption || ''), clamp(svg.clientWidth, 280, W));
+  }
 
   function select(i) {
     selected = i;
     const m = moments[i];
     const chart = m.chart;
-    titleEl.textContent = chart.title || 'Chart';
+    titleEl.replaceChildren(...withFigures((chart.title || 'Chart').replace(/\.$/, '')));
     captionEl.textContent = m.caption || '';
-    drawChart(svg, chart, drivers, (chart.title || 'Chart') + '. ' + (m.caption || ''));
+    redraw();
     buttons.forEach((b, j) => {
       b.setAttribute('aria-pressed', j === i ? 'true' : 'false');
-      b.querySelector('.badge').hidden = j !== i;
     });
-    const level = String(m.confidence || 'low');
-    whyEl.textContent = m.why ? 'Why ' + level + ' confidence: ' + m.why : '';
+    whyEl.replaceChildren();
+    if (m.why) whyEl.append(confidenceTag(m), m.why[0].toUpperCase() + m.why.slice(1));
     saveNote.textContent = '';
   }
 
@@ -240,7 +249,9 @@ function render(race, ctx) {
     saveBtn.disabled = true;
     saveNote.textContent = 'Saving…';
     try {
-      await saveChartImage(svg, (m.chart && m.chart.title) || 'SlipstreamLab chart', safeFileName(ctx.slug + '-' + (m.id || selected + 1)) + '.png');
+      const fullSize = svgEl('svg');
+      drawChart(fullSize, m.chart, drivers, svg.getAttribute('aria-label'));
+      await saveChartImage(fullSize, titleEl.textContent, safeFileName(ctx.slug + '-' + (m.id || selected + 1)) + '.png');
       saveNote.textContent = 'Saved';
     } catch (e) {
       console.error(e);
@@ -250,8 +261,12 @@ function render(race, ctx) {
     }
   });
 
-  select(0);
-  return null;
+  const finding = new URLSearchParams(window.location.search).get('finding');
+  const linked = finding ? moments.findIndex(m => [ctx.slug, m.driver, m.kind, m.lap].join('/') === finding) : -1;
+  select(Math.max(0, linked));
+  const resize = new ResizeObserver(redraw);
+  resize.observe(svg);
+  return () => resize.disconnect();
 }
 
 if (typeof document !== 'undefined') {

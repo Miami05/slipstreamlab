@@ -198,11 +198,12 @@ def wear_df(rise_from, last=30, rise=1.6, first=2):
     return pd.DataFrame(rows)
 
 
-def test_a_clear_rise_is_found_and_long_evidence_can_be_high():
+def test_a_clear_rise_is_found_but_tyre_wear_is_never_high():
+    # strong, long evidence: "high" on points, shown as "medium" (lap times can't tell tyres from damage)
     rd = wear_setup()
     df = wear_df(rise_from=12)
     f = tyres.detect_wear(rd, df, tyres.stint_fits(df))
-    assert len(f) == 1 and f[0].driver == 1 and f[0].lap == 12 and f[0].confidence == "high"
+    assert len(f) == 1 and f[0].driver == 1 and f[0].lap == 12 and f[0].confidence == "medium"
 
 
 def test_high_confidence_needs_five_clean_laps_of_evidence():
@@ -236,7 +237,7 @@ def test_a_long_spell_behind_another_car_is_traffic_not_tyre_wear():
     assert tyres.detect_wear(rd, df, tyres.stint_fits(df)) == []
     rd.traffic = {(1, l): 1.0 for l in range(12, 17)}           # 5 of 19 slow laps: not most of them
     f = tyres.detect_wear(rd, df, tyres.stint_fits(df))
-    assert len(f) == 1 and f[0].confidence == "high"
+    assert len(f) == 1 and f[0].confidence == "medium"          # kept (and at the tyre maximum)
 
 
 def test_a_short_spell_behind_another_car_is_kept_but_low():
@@ -316,6 +317,20 @@ def test_blue_flag_laps_lose_their_lift_but_keep_the_full_throttle_speed_fall():
     assert feats[(5, 7, 0)]["lift"] is None and feats[(5, 7, 0)]["clip"] is not None
     kinds = {f.kind for f in energy.detect_from_features(None, feats, straights) if f.driver == 5}
     assert kinds == {"battery_low"}                              # the lift finding is gone, the power loss stays
+
+
+def test_a_speed_drop_while_being_lapped_says_so():
+    # Monza Bottas 2026 (being lapped) vs Sao Paulo Bortoleto 2026 (blue-flag lap, really short of battery)
+    from slipstream import build
+
+    class RD:
+        laps = pd.DataFrame({"driver_number": [77, 77], "lap_number": [48, 20], "blue": [True, False]})
+    on, off = ({"driver": 77, "kind": "battery_low", "lap": 48, "why": "w", "confidence": "medium"},
+               {"driver": 77, "kind": "battery_low", "lap": 20, "why": "w", "confidence": "medium"})
+    build.mark_lapped(RD(), [on, off])
+    assert on["label"] == story.LAPPED_LABEL and on["confidence"] == "medium" and "label" not in off
+    assert story.keeps_own_cause("battery_low", on["label"])
+    assert evaluate.matches_cause({"kind": "battery_low", "label": on["label"]}, "blue_flags")
 
 
 def test_the_lap_with_the_chequered_flag_is_not_analysed():
@@ -480,13 +495,19 @@ def moment(driver, kind, lap, label=None, conf="medium"):
 
 def test_validation_cases_file_matches_the_documented_counts():
     cases = evaluate.load_cases()
-    assert len(cases) == 19
-    by = {v: sum(c["verdict"] == v for c in cases) for v in ("plausible", "unknown", "wrong")}
-    assert by == {"plausible": 9, "unknown": 4, "wrong": 6}
+    assert len(cases) == 86
+    by = {v: sum(c["verdict"] == v for c in cases) for v in ("confirmed", "plausible", "unknown", "wrong", "hedge_hit")}
+    assert by == {"confirmed": 4, "plausible": 30, "unknown": 33, "wrong": 17, "hedge_hit": 2}
     for c in cases:
         assert c["kind"] in story.KIND_LABEL and c["race"].startswith("2026-")
         if c["verdict"] == "wrong":
             assert c["true_cause"] in evaluate.CAUSE_WORDS
+
+
+def test_a_lost_confirmed_case_is_a_regression_like_a_plausible_one():
+    case = {"race": "r", "driver": "NOR", "kind": "tyre_wear", "lap": 42, "verdict": "confirmed"}
+    assert evaluate.judge(case, *evaluate.classify(case, [moment("NOR", "tyre_wear", 43)])) is True
+    assert evaluate.judge(case, *evaluate.classify(case, [])) is False
 
 
 def test_evaluate_classifies_present_relabelled_and_gone():
@@ -513,3 +534,82 @@ def test_evaluate_counts_a_lost_plausible_case_as_a_regression_and_checks_the_co
     st, m = evaluate.classify(cool, [moment("HUL", "energy_saving", 67, label="Probably saving energy")])
     assert evaluate.judge(cool, st, m) is False
     assert evaluate.evaluate([plaus], {})[0]["status"] == "no data"
+
+
+# --- car problems read as tyres/power (rounds 7-10, 22): a retirement soon after names the car -----------------
+
+def _retire_rd(dnf, laps):
+    import pandas as pd
+    class RD:
+        result = pd.DataFrame([{"driver_number": 77, "dnf": dnf, "number_of_laps": laps}])
+    return RD()
+
+
+def _cand(kind, lap):
+    return {"driver": 77, "kind": kind, "lap": lap, "why": "w", "caption": "c."}
+
+
+def test_retirement_within_ten_laps_relabels_as_a_car_problem():
+    from slipstream import build
+    cands = [_cand("tyre_wear", 7), _cand("battery_low", 7), _cand("energy_saving", 7)]
+    build.mark_retirements(_retire_rd(True, 15), cands)
+    assert cands[0]["label"] == "Got slower, then retired after lap 15 (probably a car problem)"
+    assert cands[1]["label"].startswith("Lost power, then retired after lap 15")
+    assert all(story.is_hedged(c["label"]) for c in cands)
+    assert "retired after lap 15" in cands[0]["why"] and "retired after lap 15" in cands[0]["caption"]
+
+
+def test_late_or_no_retirement_keeps_the_normal_label():
+    from slipstream import build
+    late, finished, power_cut = _cand("tyre_wear", 49), _cand("tyre_wear", 49), _cand("power_cut", 60)
+    build.mark_retirements(_retire_rd(True, 62), [late, power_cut])     # 13 laps later: unrelated
+    build.mark_retirements(_retire_rd(False, 70), [finished])
+    assert "label" not in late and "label" not in finished and "label" not in power_cut
+
+
+def test_the_tyre_hedge_never_counts_as_naming_a_car_problem():
+    from slipstream import evaluate
+    hedge = {"kind": "tyre_wear", "label": story.KIND_LABEL["tyre_wear"]}
+    retired = {"kind": "tyre_wear", "label": story.retired_label("tyre_wear", 15)}
+    assert not evaluate.matches_cause(hedge, "car_problem")
+    assert evaluate.matches_cause(retired, "car_problem")
+
+
+# --- car ahead / contact name the likelier cause (hold-out rounds 11-17) -------------------------------------
+
+def test_a_car_close_ahead_leads_the_label_and_still_counts_as_the_same_finding():
+    from slipstream import build
+    m = {"driver": 1, "kind": "battery_low", "lap": 48, "why": "fell 13 km/h; another car was close ahead, which can explain it"}
+    t = {"driver": 1, "kind": "tyre_wear", "lap": 66, "why": "rose; he was close behind another car for most of those laps, so it may be traffic"}
+    plain = {"driver": 1, "kind": "tyre_wear", "lap": 10, "why": "rose"}
+    build.mark_car_ahead([m, t, plain])
+    assert m["label"].startswith("Lost speed with a car close ahead") and story.is_hedged(m["label"])
+    assert "traffic" in t["label"] and "label" not in plain
+    assert story.keeps_own_cause("battery_low", m["label"]) and story.keeps_own_cause("tyre_wear", t["label"])
+    assert evaluate.matches_cause({"kind": "tyre_wear", "label": t["label"]}, "traffic")
+
+
+def test_contact_in_race_control_before_the_finding_names_damage():
+    import numpy as np
+    from slipstream import build
+
+    class RD:
+        rc = pd.DataFrame([
+            {"message": "FIA STEWARDS: TURN 1 INCIDENT INVOLVING CARS 41 (LIN) AND 30 (LAW) UNDER INVESTIGATION", "epoch": 100.0},
+            {"message": "FIA STEWARDS: TURN 1 INCIDENT INVOLVING CARS 41 (LIN) AND 30 (LAW) NO FURTHER ACTION", "epoch": 300.0},
+            {"message": "TURN 6 INCIDENT INVOLVING CARS 30 (LAW) AND 3 (VER) NOTED - LEAVING THE TRACK", "epoch": 200.0},
+            {"message": "TURN 1 INCIDENT INVOLVING CARS 81 (PIA) AND 30 (LAW) NOTED - DRIVING ERRATICALLY (16:18:41)", "epoch": 280.0}])
+        laps = pd.DataFrame({"driver_number": [30] * 5, "lap_number": [1, 2, 3, 4, 5],
+                             "t0": [0.0, 90.0, 180.0, 270.0, 360.0]})
+        drivers = pd.DataFrame({"code": ["LAW"]}, index=[30])
+
+        def code(self, dn):
+            return "LAW"
+    rd = RD()
+    assert build.contact_laps(rd, 30) == [2]
+    late, early = {"driver": 30, "kind": "energy_saving", "lap": 4, "why": "w", "confidence": "low"}, \
+        {"driver": 30, "kind": "energy_saving", "lap": 1, "why": "w", "confidence": "low"}
+    build.mark_contact(rd, [late, early])
+    assert late["label"] == "Lifted off early after contact on lap 2 (maybe damage, maybe saving energy)"
+    assert "label" not in early
+    assert evaluate.matches_cause({"kind": "energy_saving", "label": late["label"]}, "damage")

@@ -104,7 +104,7 @@ export function ordinal(n) {
 export const KIND_INFO = {
   battery_low: { label: 'Lost power (maybe battery)', bg: '#2E2547', fg: '#C9B6FF' },
   energy_saving: { label: 'Lifted off early (probably saving energy or cooling the car)', bg: '#13283F', fg: '#9CC8FF' },
-  tyre_wear: { label: 'Tyres probably wore out', bg: '#2F2A12', fg: '#EBD57A' },
+  tyre_wear: { label: 'Got slower and stayed slower (probably worn tyres, or a car issue)', bg: '#2F2A12', fg: '#EBD57A' },
   power_cut: { label: 'Had less power for most of the race (probably a car problem)', bg: '#3A1A22', fg: '#FFB3C0' },
 };
 
@@ -174,9 +174,9 @@ export function gapLabel(gap) {
 export function formatLapTime(s) {
   const v = Number(s);
   if (!Number.isFinite(v) || v <= 0) return '';
-  const m = Math.floor(v / 60);
-  const rest = v - m * 60;
-  const sec = rest.toFixed(3).padStart(6, '0');
+  const ms = Math.round(v * 1000);
+  const m = Math.floor(ms / 60000);
+  const sec = ((ms % 60000) / 1000).toFixed(3).padStart(6, '0');
   return m + ':' + sec;
 }
 
@@ -446,10 +446,11 @@ export function dataRoot(search) {
 }
 
 /** Build a relative URL like "whatif.html?race=abc&data=sample". */
-export function pageUrl(page, { race, data } = {}) {
+export function pageUrl(page, { race, data, finding } = {}) {
   const p = new URLSearchParams();
   if (race) p.set('race', race);
   if (data) p.set('data', data);
+  if (finding) p.set('finding', finding);
   const q = p.toString();
   return page + (q ? '?' + q : '');
 }
@@ -538,8 +539,99 @@ export function el(tag, attrs, ...kids) {
   return build(document.createElement(tag), attrs, kids);
 }
 
+// Keep prose in the page typeface, with timing figures in mono.
+export function withFigures(text) {
+  return String(text).split(/(\d+(?:[.:]\d+)*(?:st|nd|rd|th|s\b|%)?)/g)
+    .map((part, i) => i % 2 ? el('span', { class: 'figure', text: part }) : part);
+}
+
 export function svgEl(tag, attrs, ...kids) {
   return build(document.createElementNS(SVG_NS, tag), attrs, kids);
+}
+
+export const MAP_WIDTH = 448;
+export const MAP_HEIGHT = 360;
+
+export function trackLine(track, color = '#333B47', width = 20) {
+  const points = track.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join(' ');
+  return svgEl('polyline', {
+    points, fill: 'none', stroke: color, 'stroke-width': width,
+    'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+  });
+}
+
+export function mapLabel(name, color, gap) {
+  return svgEl('g', {
+    class: 'map-label', 'text-anchor': 'middle', stroke: CARD_BG, 'stroke-width': 4, 'paint-order': 'stroke',
+  },
+  svgEl('text', { fill: lightenForText(color), text: name }),
+  gap ? svgEl('text', { class: 'map-gap', y: '1.6em', fill: '#C9D1DB', text: gap }) : null);
+}
+
+function segmentHitsBox([x1, y1], [x2, y2], left, top, right, bottom) {
+  if (Math.max(x1, x2) < left || Math.min(x1, x2) > right ||
+      Math.max(y1, y2) < top || Math.min(y1, y2) > bottom) return false;
+  if (x1 === x2) return true;
+  // Clip the segment to the box's x-range, then test its remaining y-range.
+  const a = clamp((left - x1) / (x2 - x1), 0, 1);
+  const b = clamp((right - x1) / (x2 - x1), 0, 1);
+  const ya = y1 + a * (y2 - y1);
+  const yb = y1 + b * (y2 - y1);
+  return Math.min(ya, yb) <= bottom && Math.max(ya, yb) >= top;
+}
+
+/** Place the entire name/gap block clear of the track, dots and other labels. */
+export function positionMapLabels(cars, track) {
+  const blocked = cars.map(({ x, y }) => ({ x, y, w: 20, h: 20 }));
+  // Read all bounds before moving any labels and cap unusually long names.
+  const boxes = cars.map(({ label }) => label.getBBox());
+  cars.forEach(({ x, y, label, side }, i) => {
+    const box = boxes[i];
+    const scale = Math.min(1, 136 / box.width, 56 / box.height);
+    const w = box.width * scale / 2 + 4;
+    const h = box.height * scale / 2 + 4;
+    const cx = clamp(x, w, MAP_WIDTH - w);
+    const cy = clamp(y, h, MAP_HEIGHT - h);
+    const horizontal = side * (20 + w);
+    const vertical = (y < MAP_HEIGHT / 2 ? -1 : 1) * (20 + h);
+    const candidates = [
+      [x + horizontal, cy], [x - horizontal, cy],
+      [cx, y + vertical], [cx, y - vertical],
+    ];
+    const fits = (u, v) =>
+      u >= w && u <= MAP_WIDTH - w && v >= h && v <= MAP_HEIGHT - h &&
+      blocked.every((b) => Math.abs(u - b.x) >= w + b.w || Math.abs(v - b.y) >= h + b.h) &&
+      !track.some((p, j) => j > 0 && segmentHitsBox(
+        track[j - 1], p, u - w - 10, v - h - 10, u + w + 10, v + h + 10));
+    let position = candidates.find(([u, v]) => fits(u, v));
+    if (!position) {
+      // Check a bounded grid for the nearest space, including at the map edges.
+      const cols = Math.ceil((MAP_WIDTH - 2 * w) / 8);
+      const rows = Math.ceil((MAP_HEIGHT - 2 * h) / 8);
+      let nearest = Infinity;
+      for (let row = 0; row <= rows; row++) {
+        const v = h + (MAP_HEIGHT - 2 * h) * (row / rows);
+        for (let col = 0; col <= cols; col++) {
+          const u = w + (MAP_WIDTH - 2 * w) * (col / cols);
+          const distance = (u - x) ** 2 + (v - y) ** 2;
+          if (distance < nearest && fits(u, v)) {
+            nearest = distance;
+            position = [u, v];
+          }
+        }
+      }
+    }
+    if (!position) {
+      label.setAttribute('visibility', 'hidden');
+      return;
+    }
+    label.removeAttribute('visibility');
+    const [lx, ly] = position;
+    const dx = lx - (box.x + box.width / 2) * scale;
+    const dy = ly - (box.y + box.height / 2) * scale;
+    label.setAttribute('transform', 'translate(' + dx + ' ' + dy + ') scale(' + scale + ')');
+    blocked.push({ x: lx, y: ly, w, h });
+  });
 }
 
 export function clear(node) {
@@ -551,12 +643,13 @@ export function clear(node) {
 /* ------------------------------------------------------------------ */
 
 /**
- * bootPage({ page, load, render })
+ * bootPage({ page, load, render, available, emptyTitle })
+ *   available(race, root) -> optional async check before choosing a race
  *   load(ctx)  -> Promise<data>   fetches what the page needs (throw EmptyError for "nothing here")
  *   render(data, ctx) -> optional cleanup function; builds into ctx.content
  * ctx = { slug, race (index entry), root, data (mode), content }
  */
-export async function bootPage({ page, load, render }) {
+export async function bootPage({ page, load, render, available, emptyTitle }) {
   const search = window.location.search;
   const params = new URLSearchParams(search);
   const mode = dataMode(search);
@@ -582,7 +675,7 @@ export async function bootPage({ page, load, render }) {
     contentEl.hidden = true;
     const box = el('div', { class: 'state state-' + kind },
       kind === 'loading' ? el('span', { class: 'spinner', 'aria-hidden': 'true' }) : null,
-      el('div', { class: 'state-title', text: title }),
+      el('div', { class: 'state-title', text: title.replace(/\.$/, '') }),
       detail ? el('div', { class: 'state-detail', text: detail }) : null,
       retry ? el('button', { type: 'button', class: 'btn', onclick: retry, text: 'Try again' }) : null);
     statusEl.appendChild(box);
@@ -652,13 +745,20 @@ export async function bootPage({ page, load, render }) {
   try {
     const index = await fetchJSON(root + 'index.json');
     races = Array.isArray(index && index.races) ? index.races.filter((r) => r && r.slug) : [];
+    if (available) {
+      const checks = await Promise.allSettled(races.map((race) => available(race, root)));
+      races = races.filter((_, i) => checks[i].status === 'fulfilled' && checks[i].value);
+      const failed = checks.find(check => check.status === 'rejected');
+      if (!races.length && failed) throw failed.reason;
+    }
   } catch (err) {
     console.error(err);
     showStatus('error', 'Couldn’t load the race list', 'Check your connection, then try again.', () => window.location.reload());
     return;
   }
   if (races.length === 0) {
-    showStatus('empty', 'No races yet', 'The first one appears after the next Grand Prix.');
+    syncLinks(null);
+    showStatus('empty', emptyTitle || 'No races yet', emptyTitle ? '' : 'The first one appears after the next Grand Prix.');
     return;
   }
   const slug = chooseRace(races, params.get('race'), readStored());

@@ -11,6 +11,15 @@ that way. They are practical guidelines, not legal advice.
 - Show drivers by **name and team colour** only.
 - Say "probably" / "likely" for anything we infer (battery state is never measured).
 
+## Generated race data
+
+The JSON generated from [OpenF1](https://openf1.org/) data carries the
+[CC BY-NC-SA 4.0 licence](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+Show **Data: OpenF1 (CC BY-NC-SA 4.0)** on each page that uses it. Identify
+SlipstreamLab's calculations as adaptations, keep use non-commercial and
+share adaptations under the same licence. No ads or sponsors. The project
+code stays under the [MIT licence](../LICENSE).
+
 ## Never
 - Put "F1", "Formula", "GP", "Grand Prix" or a team name in the **project name,
   domain, app name, logo or social media handle**. (Using them in normal sentences

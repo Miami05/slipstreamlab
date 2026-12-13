@@ -3,11 +3,9 @@ import {
   bootPage, el, svgEl, clear, fetchJSON, fetchOptional, EmptyError, driverMap, lastName, colorFor,
   lightenForText, colorsClose, mixWithWhite, fitPoints, interpolatePath, cumulativeDistances,
   makeGapReader, aheadText, formatLapTime, validTrack, validPath, clamp, isNum,
+  MAP_WIDTH as MW, MAP_HEIGHT as MH, mapLabel, positionMapLabels, trackLine, withFigures,
 } from './common.js';
 
-const MW = 600;
-const MH = 340;
-const FONT = 'Inter, system-ui, sans-serif';
 const NORMAL_SECONDS = 20; // a whole lap plays in about 20 s at normal speed
 const SLOW_FACTOR = 0.25;
 
@@ -41,19 +39,22 @@ function render(data, ctx) {
   const legendEl = el('div', { class: 'legend' });
   const lapTimesEl = el('p', { class: 'laptimes' });
   const pairSlot = el('div', { class: 'pair-picker' });
+  const resize = new ResizeObserver(paint);
 
   ctx.content.appendChild(el('div', { class: 'toolbar' },
     el('div', null, sub, h1), pairSlot));
-  ctx.content.appendChild(aheadEl);
-  ctx.content.appendChild(el('p', { class: 'hint', text: GHOST_NOTE }));
-  ctx.content.appendChild(el('section', { class: 'card', style: 'gap:16px' },
+  ctx.content.appendChild(el('div', { class: 'gap-readout' },
+    el('div', { class: 'race-meta', text: 'Gap at this point in the lap' }),
+    aheadEl, el('p', { class: 'hint', text: GHOST_NOTE })));
+  ctx.content.appendChild(el('section', { class: 'card map-layout' },
     svg,
-    el('div', { class: 'player' },
-      playBtn, slowBtn,
-      el('div', { class: 'scrub' },
-        el('span', { class: 'scrub-marker-row' }, markerLabel),
-        el('span', { class: 'scrub-track' }, scrubber, markerTick))),
-    summaryEl, legendEl, lapTimesEl));
+    el('div', { class: 'map-details' },
+      el('div', { class: 'player' },
+        playBtn, slowBtn,
+        el('div', { class: 'scrub' },
+          el('span', { class: 'scrub-marker-row' }, markerLabel),
+          el('span', { class: 'scrub-track' }, scrubber, markerTick))),
+      summaryEl, legendEl, lapTimesEl)));
 
   if (pairs.length > 1) {
     const sel = el('select', { id: 'pair-select', class: 'select' },
@@ -73,35 +74,38 @@ function render(data, ctx) {
     b.lap = lapB;
     const reader = makeGapReader(a, b);
     const duration = Math.max(lapA, lapB, endA, endB) || 1;
-    const fit = fitPoints(p.track, MW, MH, 36);
+    const fit = fitPoints(p.track.concat(a.path.map(r => r.slice(1)), b.path.map(r => r.slice(1))), MW, MH, 20);
+    const track = p.track.map(([x, y]) => [fit.x(x), fit.y(y)]);
     const nameA = lastName(drivers, p.a);
     const nameB = lastName(drivers, p.b);
     let colorA = colorFor(drivers, p.a, '#FF8000');
     let colorB = colorFor(drivers, p.b, '#4EA8FF');
     let altB = false;
     if (colorsClose(colorA, colorB)) { colorB = mixWithWhite(colorB, 0.5); altB = true; }
-    return { p, a, b, duration, fit, nameA, nameB, colorA, colorB, altB, lapA, lapB, reader };
+    return { p, a, b, duration, fit, track, nameA, nameB, colorA, colorB, altB, lapA, lapB, reader };
   }
 
   function drawStatic() {
+    resize.disconnect();
     clear(svg);
-    const { p, fit, nameA, nameB, colorA, colorB } = cur;
-    const pts = p.track.map((q) => fit.x(q[0]).toFixed(1) + ',' + fit.y(q[1]).toFixed(1));
-    svg.appendChild(svgEl('polyline', { points: pts.join(' '), fill: 'none', stroke: '#333B47', 'stroke-width': 20, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    const { p, track, nameA, nameB, colorA, colorB } = cur;
+    svg.appendChild(trackLine(track));
     (Array.isArray(p.segments) ? p.segments : []).forEach((s) => {
       if (!s || !isNum(s.from) || !isNum(s.to)) return;
-      const from = clamp(Math.round(s.from), 0, pts.length - 1);
-      const to = clamp(Math.round(s.to), 0, pts.length - 1);
+      const from = clamp(Math.round(s.from), 0, track.length - 1);
+      const to = clamp(Math.round(s.to), 0, track.length - 1);
       if (to <= from) return;
       const color = s.faster === p.a ? colorA : s.faster === p.b ? colorB : null;
       if (!color) return;
-      svg.appendChild(svgEl('polyline', { points: pts.slice(from, to + 1).join(' '), fill: 'none', stroke: color, 'stroke-width': 6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+      svg.appendChild(trackLine(track.slice(from, to + 1), color, 6));
     });
     cur.dotA = svgEl('circle', { r: 12, fill: colorA, stroke: '#0E1116', 'stroke-width': 2 });
     cur.dotB = svgEl('circle', { r: 12, fill: colorB, stroke: '#0E1116', 'stroke-width': 2 });
-    cur.txtA = svgEl('text', { fill: lightenForText(colorA), 'font-size': 16, 'font-weight': 600, 'font-family': FONT, 'text-anchor': 'middle', stroke: '#161B22', 'stroke-width': 4, 'paint-order': 'stroke', text: nameA });
-    cur.txtB = svgEl('text', { fill: lightenForText(colorB), 'font-size': 16, 'font-weight': 600, 'font-family': FONT, 'text-anchor': 'middle', stroke: '#161B22', 'stroke-width': 4, 'paint-order': 'stroke', text: nameB });
+    cur.txtA = mapLabel(nameA, colorA);
+    cur.txtB = mapLabel(nameB, colorB);
     [cur.dotB, cur.dotA, cur.txtB, cur.txtA].forEach((n) => svg.appendChild(n));
+    resize.observe(cur.txtA);
+    resize.observe(cur.txtB);
   }
 
   function drawLegend() {
@@ -121,19 +125,15 @@ function render(data, ctx) {
     const pb = interpolatePath(b.path, t);
     const ax = fit.x(pa.x); const ay = fit.y(pa.y);
     const bx = fit.x(pb.x); const by = fit.y(pb.y);
+    positionMapLabels([
+      { x: ax, y: ay, label: cur.txtA, side: -1 },
+      { x: bx, y: by, label: cur.txtB, side: 1 },
+    ], cur.track);
     cur.dotA.setAttribute('cx', ax.toFixed(1)); cur.dotA.setAttribute('cy', ay.toFixed(1));
     cur.dotB.setAttribute('cx', bx.toFixed(1)); cur.dotB.setAttribute('cy', by.toFixed(1));
-    // labels: keep them apart (one above, one below the dots) and inside the picture
-    const aAbove = ay <= by;
-    const place = (txt, x, y, above) => {
-      txt.setAttribute('x', clamp(x, 40, MW - 40).toFixed(1));
-      txt.setAttribute('y', clamp(above ? y - 20 : y + 32, 18, MH - 8).toFixed(1));
-    };
-    place(cur.txtA, ax, ay, aAbove);
-    place(cur.txtB, bx, by, !aAbove);
     const result = cur.reader(t);
     const text = aheadText(nameA, nameB, result);
-    if (aheadEl.textContent !== text) aheadEl.textContent = text;
+    if (aheadEl.textContent !== text) aheadEl.replaceChildren(...withFigures(text));
     const v = Math.round((t / duration) * 1000);
     if (Number(scrubber.value) !== v) scrubber.value = String(v);
     scrubber.setAttribute('aria-valuetext', text + ', ' + Math.round((t / duration) * 100) + '% through the lap');
@@ -178,15 +178,17 @@ function render(data, ctx) {
     const p = cur.p;
     h1.textContent = cur.nameA + ' vs ' + cur.nameB + ', one lap';
     sub.textContent = (race.name || '') + (p.lap ? ' · lap ' + p.lap : '');
-    summaryEl.textContent = p.summary || '';
+    summaryEl.replaceChildren(...withFigures(p.summary || ''));
     const tA = formatLapTime(p.lap_time_a);
     const tB = formatLapTime(p.lap_time_b);
-    lapTimesEl.textContent = tA && tB ? 'Lap times: ' + cur.nameA + ' ' + tA + ' · ' + cur.nameB + ' ' + tB : '';
+    lapTimesEl.hidden = !(tA && tB);
+    lapTimesEl.replaceChildren('Lap times ',
+      el('span', null, cur.nameA + ' ', el('span', { text: tA })), ' ',
+      el('span', null, cur.nameB + ' ', el('span', { text: tB })));
     const frac = isNum(p.key_moment_frac) ? clamp(p.key_moment_frac, 0, 1) : null;
     if (frac !== null) {
       markerLabel.textContent = 'Key moment';
-      markerLabel.style.left = (frac * 100).toFixed(1) + '%';
-      markerTick.style.left = (frac * 100).toFixed(1) + '%';
+      scrubber.closest('.scrub').style.setProperty('--marker', (frac * 100).toFixed(1) + '%');
       markerLabel.hidden = false;
       markerTick.hidden = false;
     } else {
@@ -212,6 +214,7 @@ function render(data, ctx) {
 
   setPair(pairIdx);
   return () => {
+    resize.disconnect();
     playing = false;
     if (raf) cancelAnimationFrame(raf);
   };

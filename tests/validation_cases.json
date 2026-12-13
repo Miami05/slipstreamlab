@@ -1,5 +1,5 @@
 {
- "_comment": "Checked findings from docs/VALIDATION.md (4 races, 19 findings). Lap tolerance +-3 in evaluate.py. original_* = what the pipeline said before the 2026-11-22 accuracy fixes.",
+ "_comment": "Checked findings from docs/VALIDATION.md (17 races, 86 findings). Lap tolerance +-3 in evaluate.py. original_* = what the pipeline said before the 2026-11-22 accuracy fixes (rounds 18-21) or at grading time (rounds 7-17 and 22-23, graded 2026-12-13 with no detection changes).",
  "cases": [
   {
    "race": "2026-21-las-vegas",
@@ -196,6 +196,689 @@
    "original_confidence": "medium",
    "original_label": "Lost power (maybe battery)",
    "note": "No statement about power"
+  },
+  {
+   "race": "2026-22-lusail",
+   "driver": "PER",
+   "kind": "tyre_wear",
+   "lap": 10,
+   "verdict": "unknown",
+   "original_confidence": "high",
+   "original_label": "Tyres probably wore out",
+   "note": "Nothing on his first stint; Cadillac: 'managed tire degradation reasonably well'"
+  },
+  {
+   "race": "2026-22-lusail",
+   "driver": "RUS",
+   "kind": "tyre_wear",
+   "lap": 41,
+   "verdict": "wrong",
+   "original_confidence": "high",
+   "original_label": "Tyres probably wore out",
+   "true_cause": "damage",
+   "note": "Floor/aero damage from lap-1/2 debris all race (Mercedes, Wolff ~0.75 s down). Astra graded plausible: damage made the tyres wear faster"
+  },
+  {
+   "race": "2026-22-lusail",
+   "driver": "NOR",
+   "kind": "tyre_wear",
+   "lap": 45,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Tyres probably wore out",
+   "note": "'The Medium tyre had lost performance' in the final stint; McLaren also mentions kerb damage (no lap). Astra graded confirmed"
+  },
+  {
+   "race": "2026-22-lusail",
+   "driver": "NOR",
+   "kind": "battery_low",
+   "lap": 49,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "note": "No statement about power"
+  },
+  {
+   "race": "2026-23-yas-marina",
+   "driver": "LEC",
+   "kind": "battery_low",
+   "lap": 54,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "note": "No statement about power; front-wing damage mentioned, no lap"
+  },
+  {
+   "race": "2026-23-yas-marina",
+   "driver": "NOR",
+   "kind": "tyre_wear",
+   "lap": 42,
+   "verdict": "confirmed",
+   "original_confidence": "medium",
+   "original_label": "Tyres probably wore out",
+   "note": "'The Medium tyres were difficult at the end'; Stella and Piastri say the same"
+  },
+  {
+   "race": "2026-23-yas-marina",
+   "driver": "GAS",
+   "kind": "tyre_wear",
+   "lap": 26,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Tyres probably wore out",
+   "note": "One-stop race; no statement about tyre wear"
+  },
+  {
+   "race": "2026-23-yas-marina",
+   "driver": "LEC",
+   "kind": "tyre_wear",
+   "lap": 30,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Tyres probably wore out",
+   "note": "Vasseur: 'both drivers' pace improved during the second stint'; front-wing damage, no lap"
+  },
+  {
+   "race": "2026-23-yas-marina",
+   "driver": "ALO",
+   "kind": "battery_low",
+   "lap": 50,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "note": "Krack: 'Fernando had a trouble-free race'; car close ahead"
+  },
+  {
+   "race": "2026-07-barcelona",
+   "driver": "HAD",
+   "kind": "tyre_wear",
+   "lap": 44,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Tyres probably wore out",
+   "note": "Nothing found"
+  },
+  {
+   "race": "2026-07-barcelona",
+   "driver": "PER",
+   "kind": "battery_low",
+   "lap": 58,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "note": "Only 'the hard tyre was really bad' and being lapped; nothing on power"
+  },
+  {
+   "race": "2026-07-barcelona",
+   "driver": "LEC",
+   "kind": "tyre_wear",
+   "lap": 49,
+   "verdict": "unknown",
+   "original_confidence": "low",
+   "original_label": "Tyres probably wore out",
+   "note": "Two-stop 'a bit of a mistake' fits tyres, but a hydraulic failure ended his race 3 laps from the end. Astra: plausible"
+  },
+  {
+   "race": "2026-07-barcelona",
+   "driver": "BOT",
+   "kind": "tyre_wear",
+   "lap": 7,
+   "verdict": "wrong",
+   "original_confidence": "low",
+   "original_label": "Tyres probably wore out",
+   "true_cause": "car_problem",
+   "note": "'We saw an issue with some overheating issue again'; retired after 15 laps"
+  },
+  {
+   "race": "2026-07-barcelona",
+   "driver": "LEC",
+   "kind": "energy_saving",
+   "lap": 11,
+   "verdict": "unknown",
+   "original_confidence": "low",
+   "original_label": "Lifted off early (probably saving energy or cooling the car)",
+   "note": "Nothing found"
+  },
+  {
+   "race": "2026-07-barcelona",
+   "driver": "HAD",
+   "kind": "battery_low",
+   "lap": 17,
+   "verdict": "unknown",
+   "original_confidence": "low",
+   "original_label": "Lost power (maybe battery)",
+   "note": "Nothing found"
+  },
+  {
+   "race": "2026-08-spielberg",
+   "driver": "HAM",
+   "kind": "battery_low",
+   "lap": 40,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "note": "Hamilton: 'It's just deployment at the end. Ours tails off' (Sky via The Race)"
+  },
+  {
+   "race": "2026-08-spielberg",
+   "driver": "LEC",
+   "kind": "battery_low",
+   "lap": 69,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "note": "Teammate on Ferrari deployment tailing off; Leclerc expected to 'pay the price' on the straights"
+  },
+  {
+   "race": "2026-08-spielberg",
+   "driver": "COL",
+   "kind": "battery_low",
+   "lap": 62,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "note": "'Lack of boost' only at the start"
+  },
+  {
+   "race": "2026-08-spielberg",
+   "driver": "LIN",
+   "kind": "tyre_wear",
+   "lap": 33,
+   "verdict": "wrong",
+   "original_confidence": "medium",
+   "original_label": "Tyres probably wore out",
+   "true_cause": "team_order",
+   "note": "Struggled 'with braking at low speed and when I was on the Hard tyre'; team radio 'Lift off, please' to hold position. Disputed: Claude plausible (weak), Astra wrong (brakes)"
+  },
+  {
+   "race": "2026-08-spielberg",
+   "driver": "OCO",
+   "kind": "tyre_wear",
+   "lap": 45,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Tyres probably wore out",
+   "note": "'I'm sliding on the tyres... hold on for the first few laps, but after that, I'm getting overtaken'"
+  },
+  {
+   "race": "2026-08-spielberg",
+   "driver": "VER",
+   "kind": "tyre_wear",
+   "lap": 34,
+   "verdict": "wrong",
+   "original_confidence": "medium",
+   "original_label": "Tyres probably wore out",
+   "true_cause": "car_problem",
+   "note": "'for half the race, problems with the rear of the car' and brake issues (mechanical)"
+  },
+  {
+   "race": "2026-09-silverstone",
+   "driver": "HAD",
+   "kind": "energy_saving",
+   "lap": 45,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Lifted off early (probably saving energy or cooling the car)",
+   "note": "Front-wing change; 'deployment game' only on the final lap"
+  },
+  {
+   "race": "2026-09-silverstone",
+   "driver": "ALO",
+   "kind": "energy_saving",
+   "lap": 33,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Lifted off early (probably saving energy or cooling the car)",
+   "note": "Honda: 'Silverstone is challenging for energy management'"
+  },
+  {
+   "race": "2026-09-silverstone",
+   "driver": "LEC",
+   "kind": "battery_low",
+   "lap": 32,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "note": "Nothing found"
+  },
+  {
+   "race": "2026-09-silverstone",
+   "driver": "BOR",
+   "kind": "tyre_wear",
+   "lap": 33,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Tyres probably wore out",
+   "note": "Nothing found"
+  },
+  {
+   "race": "2026-09-silverstone",
+   "driver": "PIA",
+   "kind": "tyre_wear",
+   "lap": 9,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Tyres probably wore out",
+   "note": "Pirelli: degradation 'higher' in the opening phase; long opening stint on Hards after the wing change"
+  },
+  {
+   "race": "2026-09-silverstone",
+   "driver": "HUL",
+   "kind": "battery_low",
+   "lap": 30,
+   "verdict": "wrong",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "true_cause": "car_problem",
+   "note": "Gearbox issue, 'turning point... round Lap 34'. Disputed: Astra unknown (problem started later than lap 30)"
+  },
+  {
+   "race": "2026-10-spa-francorchamps",
+   "driver": "ALO",
+   "kind": "energy_saving",
+   "lap": 35,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Lifted off early (probably saving energy or cooling the car)",
+   "note": "Only 'gather data'"
+  },
+  {
+   "race": "2026-10-spa-francorchamps",
+   "driver": "OCO",
+   "kind": "battery_low",
+   "lap": 33,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "note": "'still struggling with straight-line speed'"
+  },
+  {
+   "race": "2026-10-spa-francorchamps",
+   "driver": "PIA",
+   "kind": "tyre_wear",
+   "lap": 29,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Tyres probably wore out",
+   "note": "Stella: floor damage 'forced him to push the tyres, which accelerated degradation in the second half of both stints'. Astra: confirmed"
+  },
+  {
+   "race": "2026-10-spa-francorchamps",
+   "driver": "COL",
+   "kind": "battery_low",
+   "lap": 36,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "note": "'in the very long straight... you lose 7 tenths just with the tow and the energy'"
+  },
+  {
+   "race": "2026-10-spa-francorchamps",
+   "driver": "NOR",
+   "kind": "battery_low",
+   "lap": 38,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "note": "PU 'operated reliably'; set fastest laps in the final stint"
+  },
+  {
+   "race": "2026-10-spa-francorchamps",
+   "driver": "VER",
+   "kind": "tyre_wear",
+   "lap": 28,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Tyres probably wore out",
+   "note": "'we struggled a bit on the Hard tyres in terms of grip' (lap-27 live-blog quote could not be verified)"
+  },
+  {
+   "race": "2026-11-budapest",
+   "driver": "BOR",
+   "kind": "tyre_wear",
+   "lap": 43,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Got slower and stayed slower (probably worn tyres, or a car issue)",
+   "note": "F1.com: 'could not hold onto his tyres late on' (Astra: confirmed)"
+  },
+  {
+   "race": "2026-11-budapest",
+   "driver": "NOR",
+   "kind": "tyre_wear",
+   "lap": 48,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Got slower and stayed slower (probably worn tyres, or a car issue)",
+   "note": "Team asked him to 'peg it back'; no wear quote"
+  },
+  {
+   "race": "2026-11-budapest",
+   "driver": "HAD",
+   "kind": "tyre_wear",
+   "lap": 7,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Got slower and stayed slower (probably worn tyres, or a car issue)",
+   "note": "'We just didn't have the performance in that tyre' (first stint on the Medium)"
+  },
+  {
+   "race": "2026-12-zandvoort",
+   "driver": "BOT",
+   "kind": "tyre_wear",
+   "lap": 41,
+   "verdict": "hedge_hit",
+   "original_confidence": "medium",
+   "original_label": "Got slower and stayed slower (probably worn tyres, or a car issue)",
+   "true_cause": "car_problem",
+   "note": "Hydraulic issue affecting the rear wing; 'the second stint just became really inconsistent'; retired ~20 laps later (outside the 10-lap window)"
+  },
+  {
+   "race": "2026-12-zandvoort",
+   "driver": "HAM",
+   "kind": "tyre_wear",
+   "lap": 66,
+   "verdict": "wrong",
+   "original_confidence": "low",
+   "original_label": "Got slower and stayed slower (probably worn tyres, or a car issue)",
+   "true_cause": "traffic",
+   "note": "'could not find a way past Russell'. Disputed: the finding's own text says 'may be traffic' (low confidence); Claude unknown, Astra wrong; strict grading kept"
+  },
+  {
+   "race": "2026-12-zandvoort",
+   "driver": "NOR",
+   "kind": "tyre_wear",
+   "lap": 63,
+   "verdict": "unknown",
+   "original_confidence": "low",
+   "original_label": "Got slower and stayed slower (probably worn tyres, or a car issue)",
+   "note": "Older tyres, significant degradation, but pulled away. Astra: plausible"
+  },
+  {
+   "race": "2026-12-zandvoort",
+   "driver": "COL",
+   "kind": "battery_low",
+   "lap": 61,
+   "verdict": "unknown",
+   "original_confidence": "low",
+   "original_label": "Lost power (maybe battery)",
+   "note": "Stuck behind, tyre grip; nothing on power"
+  },
+  {
+   "race": "2026-13-monza",
+   "driver": "OCO",
+   "kind": "tyre_wear",
+   "lap": 39,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Got slower and stayed slower (probably worn tyres, or a car issue)",
+   "note": "Komatsu: 'a much higher tyre degradation on both cars'"
+  },
+  {
+   "race": "2026-13-monza",
+   "driver": "RUS",
+   "kind": "battery_low",
+   "lap": 15,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "note": "Energy-management duel ('with the energy management to defend'); weak"
+  },
+  {
+   "race": "2026-13-monza",
+   "driver": "NOR",
+   "kind": "battery_low",
+   "lap": 23,
+   "verdict": "wrong",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "true_cause": "slipstream",
+   "note": "'losing the tow ... in the middle phase of the race'. Disputed: Claude unknown (no car close ahead by the data), Astra wrong; strict grading kept"
+  },
+  {
+   "race": "2026-13-monza",
+   "driver": "BEA",
+   "kind": "tyre_wear",
+   "lap": 34,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Got slower and stayed slower (probably worn tyres, or a car issue)",
+   "note": "'eventually the tyres started to drop off' (Astra: confirmed)"
+  },
+  {
+   "race": "2026-13-monza",
+   "driver": "BOT",
+   "kind": "battery_low",
+   "lap": 48,
+   "verdict": "wrong",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "true_cause": "blue_flags",
+   "note": "'my last stint was pretty mixed with the blue flags'; lap 48 is on his blue-flag list (the speed-drop detector keeps blue laps by design). Same pattern as Austin Perez 2026 -> already-fixed pattern"
+  },
+  {
+   "race": "2026-13-monza",
+   "driver": "PER",
+   "kind": "tyre_wear",
+   "lap": 13,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Got slower and stayed slower (probably worn tyres, or a car issue)",
+   "note": "Teammate: soft degradation higher than expected; weak"
+  },
+  {
+   "race": "2026-14-madrid",
+   "driver": "VER",
+   "kind": "energy_saving",
+   "lap": 13,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Lifted off early (probably saving energy or cooling the car)",
+   "note": "Nothing found"
+  },
+  {
+   "race": "2026-14-madrid",
+   "driver": "LEC",
+   "kind": "energy_saving",
+   "lap": 8,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Lifted off early (probably saving energy or cooling the car)",
+   "note": "Nothing found"
+  },
+  {
+   "race": "2026-14-madrid",
+   "driver": "ANT",
+   "kind": "energy_saving",
+   "lap": 18,
+   "verdict": "wrong",
+   "original_confidence": "low",
+   "original_label": "Lifted off early (probably saving energy or cooling the car)",
+   "true_cause": "traffic",
+   "note": "Verstappen: 'Kimi was getting held up by Charles'. Disputed: the finding's own text says the car close ahead can explain the lift (low); strict grading kept"
+  },
+  {
+   "race": "2026-14-madrid",
+   "driver": "ALB",
+   "kind": "energy_saving",
+   "lap": 17,
+   "verdict": "unknown",
+   "original_confidence": "low",
+   "original_label": "Lifted off early (probably saving energy or cooling the car)",
+   "note": "Nothing found"
+  },
+  {
+   "race": "2026-14-madrid",
+   "driver": "RUS",
+   "kind": "tyre_wear",
+   "lap": 25,
+   "verdict": "plausible",
+   "original_confidence": "low",
+   "original_label": "Got slower and stayed slower (probably worn tyres, or a car issue)",
+   "note": "Wolff: 'George reported early on that he was suffering' on the Medium (Astra: confirmed)"
+  },
+  {
+   "race": "2026-14-madrid",
+   "driver": "LIN",
+   "kind": "tyre_wear",
+   "lap": 10,
+   "verdict": "plausible",
+   "original_confidence": "low",
+   "original_label": "Got slower and stayed slower (probably worn tyres, or a car issue)",
+   "note": "'following Franco Colapinto very closely ... additional tyre degradation'. Astra: unknown (dated 'towards the end')"
+  },
+  {
+   "race": "2026-15-baku",
+   "driver": "BEA",
+   "kind": "battery_low",
+   "lap": 48,
+   "verdict": "wrong",
+   "original_confidence": "medium",
+   "original_label": "Lost power (maybe battery)",
+   "true_cause": "traffic",
+   "note": "'after the restart I was really stuck there' (SC laps 31-38). Disputed: the finding's own text says a car close ahead can explain it; strict grading kept"
+  },
+  {
+   "race": "2026-15-baku",
+   "driver": "HUL",
+   "kind": "energy_saving",
+   "lap": 27,
+   "verdict": "unknown",
+   "original_confidence": "low",
+   "original_label": "Lifted off early (probably saving energy or cooling the car)",
+   "note": "Only 'missing straight-line speed'"
+  },
+  {
+   "race": "2026-15-baku",
+   "driver": "LAW",
+   "kind": "energy_saving",
+   "lap": 47,
+   "verdict": "wrong",
+   "original_confidence": "low",
+   "original_label": "Lifted off early (probably saving energy or cooling the car)",
+   "true_cause": "damage",
+   "note": "'it put a hole in my floor, and we just couldn't fight after that' (restart after lap 38). Disputed: Claude unknown (damage does not explain a lift), Astra wrong; strict grading kept"
+  },
+  {
+   "race": "2026-15-baku",
+   "driver": "ALO",
+   "kind": "battery_low",
+   "lap": 17,
+   "verdict": "confirmed",
+   "original_confidence": "low",
+   "original_label": "Lost power, then retired after lap 20 (probably a car problem)",
+   "note": "Retirement label right: 'losing a lot of time on the straights', suspected PU issue, retired lap 20 (Honda found nothing in the data)"
+  },
+  {
+   "race": "2026-15-baku",
+   "driver": "LIN",
+   "kind": "battery_low",
+   "lap": 42,
+   "verdict": "plausible",
+   "original_confidence": "low",
+   "original_label": "Lost power (maybe battery)",
+   "note": "'the battery wasn't in a good window' after the restart chaos (Astra: confirmed)"
+  },
+  {
+   "race": "2026-16-kuala-lumpur",
+   "driver": "LEC",
+   "kind": "energy_saving",
+   "lap": 25,
+   "verdict": "unknown",
+   "original_confidence": "low",
+   "original_label": "Lifted off early (probably saving energy or cooling the car)",
+   "note": "Only 'quite a lot of inconsistencies'"
+  },
+  {
+   "race": "2026-16-kuala-lumpur",
+   "driver": "LIN",
+   "kind": "tyre_wear",
+   "lap": 21,
+   "verdict": "plausible",
+   "original_confidence": "low",
+   "original_label": "Got slower and stayed slower (probably worn tyres, or a car issue)",
+   "note": "Permane: 'he suffered with a lot more tyre degradation than Liam did' (Astra: confirmed)"
+  },
+  {
+   "race": "2026-16-kuala-lumpur",
+   "driver": "ALB",
+   "kind": "tyre_wear",
+   "lap": 36,
+   "verdict": "confirmed",
+   "original_confidence": "low",
+   "original_label": "Got slower, then retired after lap 41 (probably a car problem)",
+   "note": "Retirement label right: 'a gearbox problem that ended our race'"
+  },
+  {
+   "race": "2026-16-kuala-lumpur",
+   "driver": "LAW",
+   "kind": "energy_saving",
+   "lap": 7,
+   "verdict": "unknown",
+   "original_confidence": "low",
+   "original_label": "Lifted off early (probably saving energy or cooling the car)",
+   "note": "Nothing found"
+  },
+  {
+   "race": "2026-16-kuala-lumpur",
+   "driver": "LEC",
+   "kind": "battery_low",
+   "lap": 23,
+   "verdict": "unknown",
+   "original_confidence": "low",
+   "original_label": "Lost power (maybe battery)",
+   "note": "Nothing on power"
+  },
+  {
+   "race": "2026-16-kuala-lumpur",
+   "driver": "GAS",
+   "kind": "battery_low",
+   "lap": 27,
+   "verdict": "unknown",
+   "original_confidence": "low",
+   "original_label": "Lost power (maybe battery)",
+   "note": "Nothing found"
+  },
+  {
+   "race": "2026-17-marina-bay",
+   "driver": "NOR",
+   "kind": "tyre_wear",
+   "lap": 49,
+   "verdict": "unknown",
+   "original_confidence": "medium",
+   "original_label": "Got slower and stayed slower (probably worn tyres, or a car issue)",
+   "note": "Sensor failure a few laps from the end, 'a few problems with the car'. Astra: hedge_hit"
+  },
+  {
+   "race": "2026-17-marina-bay",
+   "driver": "HAM",
+   "kind": "tyre_wear",
+   "lap": 32,
+   "verdict": "confirmed",
+   "original_confidence": "medium",
+   "original_label": "Got slower and stayed slower (probably worn tyres, or a car issue)",
+   "note": "'I was struggling massively with tyre degradation'"
+  },
+  {
+   "race": "2026-17-marina-bay",
+   "driver": "LIN",
+   "kind": "tyre_wear",
+   "lap": 34,
+   "verdict": "hedge_hit",
+   "original_confidence": "medium",
+   "original_label": "Got slower and stayed slower (probably worn tyres, or a car issue)",
+   "true_cause": "car_problem",
+   "note": "Permane: 'power unit consistency issues'"
+  },
+  {
+   "race": "2026-17-marina-bay",
+   "driver": "ALB",
+   "kind": "energy_saving",
+   "lap": 20,
+   "verdict": "plausible",
+   "original_confidence": "medium",
+   "original_label": "Lifted off early (probably saving energy or cooling the car)",
+   "note": "'managing a fuel issue and a brake issue'; the 'level 4 LiCo' radio could not be verified (page failed). Astra: confirmed"
   }
  ]
 }

@@ -1,0 +1,56 @@
+/* Every maker uses the same columns and scale. */
+#picker { width: 272px; }
+h1 { text-wrap: balance; }
+.season-chart { gap: 16px; }
+.chart-key { display: grid; gap: 4px; }
+.chart-key .race-meta { font-size: 13px; }
+.maker { border-top: 1px solid var(--border); padding-top: 12px; }
+.maker h2 { margin-bottom: 4px; }
+.maker > .hint { margin-top: 6px; }
+.team-row {
+  display: grid;
+  grid-template-columns: 156px minmax(0, 1fr) 68px 100px 144px 64px;
+  column-gap: 16px;
+  align-items: center;
+  font-size: 15px;
+  min-height: 36px;
+}
+.team-row > .figure, .column-title { text-align: right; }
+.team-row .median, .team-row .spread, .team-row .count { color: var(--soft); }
+.team-row .hint { grid-column: 1 / -1; margin-bottom: 8px; }
+.team-row .no-passes { grid-column: 2 / -1; margin: 0; }
+.team-axis { color: var(--muted); font-size: 13px; min-height: 20px; }
+.strip {
+  position: relative;
+  height: 36px;
+  margin: 0 16px;
+  display: flex;
+  align-items: center;
+}
+.team-axis .strip { height: 20px; }
+.strip > * { position: absolute; transform: translateX(-50%); }
+.tick { height: 100%; width: 1px; background: var(--border); }
+.tick.zero { background: var(--muted); }
+.strip .dot { box-shadow: 0 0 0 2px var(--card); }
+.compact { display: none; }
+@media (max-width: 800px) {
+  #picker { width: 100%; }
+  .chart-key h2 { font-size: 18px; }
+  .chart-key .card-head { gap: 4px; }
+  .team-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    padding: 8px 0;
+  }
+  .team-row + .team-row { border-top: 1px solid var(--border); }
+  .team-row .strip { grid-column: 1 / -1; grid-row: 2; height: 24px; }
+  .team-row .median, .team-row .spread, .team-row .count { font-size: 13px; color: var(--muted); }
+  .team-row .median { text-align: left; }
+  .team-row .count { grid-column: 1 / -1; }
+  .team-row .no-passes { text-align: right; }
+  .compact { display: inline; font: 13px var(--font-body); }
+  .team-axis { padding: 0; min-height: 0; }
+  .team-axis .strip { grid-row: 1; }
+  .team-axis > :not(.strip) { display: none; }
+  .team-row .hint { margin: 0; font-size: 13px; }
+}

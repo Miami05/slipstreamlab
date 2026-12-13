@@ -25,7 +25,10 @@ SLOW_FACTOR = 1.07
 MIN_FIT_LAPS = 6
 MIN_WEAR_LAPS = 10
 WEAR_RISE_S = 0.7          # sustained rise (s) before we call it tyre wear
-MIN_HIGH_LAPS = 5          # "high" confidence needs at least this many clean laps of evidence
+MIN_HIGH_LAPS = 5          # "high" on points needs at least this many clean laps of evidence ...
+# ... but tyre wear is never shown as "high": lap times alone cannot tell worn tyres from car
+# damage (Russell, Qatar 2026: a floor damaged on lap 1-2 was read as high-confidence tyre wear).
+MAX_CONF = "medium"
 MIN_TRAFFIC_DROP_LAPS = 5  # slow laps spent behind another car (most of them): at least this many = traffic, not tyres
 
 
@@ -235,6 +238,8 @@ def detect_wear(rd: model.RaceData, df: pd.DataFrame, fits: list[Fit]) -> list[W
         if np.isfinite(f_rise) and f_rise >= 0.5 * rise:
             conf = "low"
             why += "; other drivers also slowed down then, so it may not be only the tyres"
+        if conf == "high":
+            conf = MAX_CONF
         findings.append(WearFinding("tyre_wear", int(dn), int(laps[j]), [int(l) for l in laps[j:]],
                                     rise, conf, why,
                                     {"stint": int(stint), "compound": str(g.compound.iloc[0]),

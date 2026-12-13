@@ -1,0 +1,5 @@
+/* Keep the five links compact when the header wraps, with 44 px tap targets. */
+@media (max-width: 640px) {
+  .bar, .nav { gap: 4px; }
+  .nav a { padding-inline: 8px; font-size: 14px; }
+}

@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from . import compare as cmp
-from . import conditions, energy, model, openf1, powercut, story, tyres, validate, whatif
+from . import battery, conditions, energy, model, openf1, powercut, story, tyres, validate, whatif
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB_DATA = ROOT / "web" / "data"
@@ -214,6 +214,84 @@ def _wear_moment(rd, df, f):
             "norm": f.score / REF_SCORE["tyre_wear"]}
 
 
+def mark_car_ahead(cands: list[dict]) -> None:
+    """The finding's own text says a car close ahead can explain it: then the label leads with that
+    (Zandvoort Hamilton, Madrid Antonelli, Baku Bearman 2026 were all traffic)."""
+    for m in cands:
+        if m["kind"] in story.CAR_AHEAD_LABEL and any(k in m["why"] for k in story.CAR_AHEAD_MARKERS):
+            m["label"] = story.CAR_AHEAD_LABEL[m["kind"]]
+
+
+def mark_lapped(rd, cands: list[dict]) -> None:
+    """A speed drop on a lap where he was shown a blue flag: moving aside for the leader looks the same."""
+    if "blue" not in rd.laps:
+        return
+    blue = {(int(d), int(l)) for d, l, b in zip(rd.laps.driver_number, rd.laps.lap_number, rd.laps.blue) if b}
+    for m in cands:
+        if m["kind"] == "battery_low" and (int(m["driver"]), int(m["lap"])) in blue:
+            m["label"] = story.LAPPED_LABEL
+            m["why"] += "; he was being lapped (blue flag) on this lap, so moving aside for the leader can explain it"
+
+
+
+
+def contact_laps(rd, dn: int) -> list[int]:
+    """The driver's own laps on which race control noted an incident between him and another car."""
+    rc = getattr(rd, "rc", None)
+    if rc is None or len(rc) == 0 or "message" not in rc:
+        return []
+    code = rd.code(dn)
+    msg = rc["message"].astype(str).str.upper()
+    # contact = a collision is named, or the incident names no other offence ("... UNDER INVESTIGATION")
+    offence = msg.str.split(" - ", n=1).str[1].fillna("").str.replace(r"\(\d{2}:\d{2}:\d{2}\)", "", regex=True).str.strip()
+    sel = rc[msg.str.contains("INCIDENT INVOLVING CARS", regex=False)
+             & msg.str.contains(f"{int(dn)} ({code})", regex=False)
+             & (msg.str.contains("COLLISION", regex=False) | (offence == ""))
+             & ~msg.str.contains("REVIEWED|NO FURTHER|DECISION|PENALTY SERVED", regex=True)]
+    laps = []
+    for r in sel.itertuples():
+        ep = getattr(r, "epoch", None)
+        lap = _lap_at(rd, dn, float(ep)) if ep is not None and np.isfinite(ep) else None
+        if lap is not None:
+            laps.append(lap)
+    return sorted(set(laps))
+
+
+def mark_contact(rd, cands: list[dict]) -> None:
+    """Contact with another car before the finding: damage is a likely cause (Spa Piastri, Baku Lawson 2026)."""
+    for m in cands:
+        if m["kind"] not in story.CAR_AHEAD_LABEL:
+            continue
+        before = [l for l in contact_laps(rd, m["driver"]) if l <= int(m["lap"])]
+        if before:
+            lap = before[-1]
+            m["label"] = story.contact_label(m["kind"], lap)
+            m["why"] += f"; race control noted an incident between him and another car on lap {lap}, so damage may be the cause"
+            if m["confidence"] == "high":
+                m["confidence"] = "medium"
+
+
+def mark_retirements(rd, cands: list[dict], within: int = story.RETIRED_WITHIN_LAPS) -> None:
+    """A driver who retired within `within` laps after a finding probably had a car problem.
+
+    Lap times and speed traces cannot tell a failing car from worn tyres or an empty battery, but a
+    retirement soon after can. The label then names the retirement instead of the guessed cause.
+    (Race-control messages were checked too: they never name mechanical trouble.)
+    """
+    res = rd.result
+    for m in cands:
+        if m["kind"] not in story.RETIRED_LEAD:
+            continue
+        row = res[res.driver_number == m["driver"]]
+        if not len(row) or not bool(row.iloc[0].get("dnf")):
+            continue
+        last = model.as_int(row.iloc[0].get("number_of_laps"))
+        if 0 <= last - int(m["lap"]) <= within:
+            m["label"] = story.retired_label(m["kind"], last)
+            m["why"] += f"; he retired after lap {last}, so a problem with the car is the more likely cause"
+            m["caption"] += f" He retired after lap {last}, so a problem with the car is the more likely cause."
+
+
 def select_moments(cands: list[dict]) -> list[dict]:
     ranked = sorted(cands, key=lambda m: (-CONF_RANK[m["confidence"]], -m["norm"]))
     # prefer fewer honest moments: low-confidence ones only fill in when there is little else
@@ -282,16 +360,20 @@ def _lap_at(rd, dn: int, epoch: float | None) -> int | None:
 
 
 def build(year: int, rnd: int | None = None, latest: bool = False, out_root: Path | None = None,
-          log=print, refresh: bool = False) -> dict:
-    """Build one race. refresh=True ignores the OpenF1 disk cache for this race (and refills it)."""
+          log=print, refresh: bool = False, *, session: dict | None = None) -> dict:
+    """Build a round, the latest race or a session already selected by raceday.
+
+    refresh=True ignores the OpenF1 disk cache for this race and refills it.
+    """
     with openf1.refreshing(refresh):
-        return _build(year, rnd, latest, out_root, log)
+        if session is None:
+            session = model.latest_session(year) if latest else model.session_for_round(year, rnd)
+        return _build(year, session, out_root, log)
 
 
-def _build(year, rnd, latest, out_root, log) -> dict:
+def _build(year, session, out_root, log) -> dict:
     t_start = time.time()
     out_root = out_root or WEB_DATA
-    session = model.latest_session(year) if latest else model.session_for_round(year, rnd)
     rnd = session["round"]
     location = session["location"]
     slug = model.make_slug(year, rnd, location)
@@ -341,6 +423,10 @@ def _build(year, rnd, latest, out_root, log) -> dict:
         for m in cands:
             m["confidence"] = "low"        # flags unknown: safety-car / yellow / blue-flag laps were not left out
             m["why"] += "; race-control flags were unavailable, so safety-car and yellow-flag laps could not be left out"
+    mark_car_ahead(cands)
+    mark_lapped(rd, cands)
+    mark_contact(rd, cands)
+    mark_retirements(rd, cands)          # last: a retirement names the car, whatever came before
     chosen = select_moments(cands)
 
     # --- race.json ----------------------------------------------------------
@@ -351,7 +437,7 @@ def _build(year, rnd, latest, out_root, log) -> dict:
     for i, m in enumerate(chosen, 1):
         caption = m["caption"] + (" We are not very sure about this one." if m["confidence"] == "low" else "")
         moments.append({"id": f"m{i}", "driver": rd.code(m["driver"]), "lap": int(m["lap"]),
-                        "lap_label": f"Lap {m['lap']}", "kind": m["kind"], "label": story.KIND_LABEL[m["kind"]],
+                        "lap_label": f"Lap {m['lap']}", "kind": m["kind"], "label": m.get("label") or story.KIND_LABEL[m["kind"]],
                         "confidence": m["confidence"], "why": m["why"], "chart": m["chart"],
                         "caption": caption})
     sc_laps = rd.safety_car_laps()
@@ -413,6 +499,9 @@ def _build(year, rnd, latest, out_root, log) -> dict:
             pairs.append(pair)
     compare_obj = {"pairs": pairs}
 
+    # Reuse the exact comparison outline without requesting more location data.
+    battery_obj = battery.build(rd, race, ctx, gaps, pairs[0]["track"] if pairs else [])
+
     # --- validate, then write ----------------------------------------------
     validate.validate_race(race)
     validate.validate_whatif(wi)
@@ -426,6 +515,11 @@ def _build(year, rnd, latest, out_root, log) -> dict:
         "whatif.json": write_json(folder / "whatif.json", wi),
         "compare.json": write_json(folder / "compare.json", compare_obj),
     }
+    if battery_obj is None:
+        notes.append(f"battery.json skipped: {ctx['skipped']}")
+        (folder / "battery.json").unlink(missing_ok=True)
+    else:
+        sizes["battery.json"] = write_json(folder / "battery.json", battery_obj)
     _write_social_extras(slug, race, chosen, rd)
     index_entry = {"slug": slug, "session_key": int(session["session_key"]), "year": int(year),
                    "round": int(rnd), "name": name, "location": location,
@@ -443,7 +537,7 @@ def _build(year, rnd, latest, out_root, log) -> dict:
     for n in notes:
         log(f"  NOTE: {n}")
     log("  files: " + ", ".join(f"{k} {v/1024:.0f} KB" for k, v in sizes.items()) + f"  ({secs:.0f} s)")
-    return {"slug": slug, "race": race, "whatif": wi, "compare": compare_obj, "sizes": sizes,
+    return {"slug": slug, "race": race, "whatif": wi, "compare": compare_obj, "battery": battery_obj, "sizes": sizes,
             "seconds": secs, "notes": notes}
 
 

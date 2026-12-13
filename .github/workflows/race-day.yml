@@ -1,0 +1,87 @@
+name: Race-day review
+
+"on":
+  schedule:
+    - cron: "0 6 * * *"
+    - cron: "0 22 * * 0"
+  workflow_dispatch:
+    inputs:
+      year:
+        description: Season (leave blank for the current UTC year)
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  issues: write
+
+# Serialize the title check and creation across scheduled and manual runs.
+concurrency:
+  group: race-day-review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Choose season
+        env:
+          INPUT_YEAR: ${{ inputs.year }}
+        run: |
+          YEAR=${INPUT_YEAR:-$(date -u +%Y)}
+          [[ "$YEAR" =~ ^[1-9][0-9]{3}$ ]] || { echo "Invalid year"; exit 1; }
+          echo "YEAR=$YEAR" >> "$GITHUB_ENV"
+      - run: pip install -r requirements.txt
+      # Restore the matching race files and markers together. Keep out/ fresh.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .cache/openf1
+            .cache/raceday
+            web/data
+          key: raceday-openf1-${{ env.YEAR }}-${{ github.run_id }}
+          restore-keys: raceday-openf1-${{ env.YEAR }}-
+      - name: Prepare review
+        id: race
+        run: |
+          python -m slipstream raceday --year "$YEAR"
+          shopt -s nullglob
+          summaries=(out/raceday/*/summary.md)
+          if (( ${#summaries[@]} )); then
+            (( ${#summaries[@]} == 1 )) || exit 1
+            slug=$(basename "$(dirname "${summaries[0]}")")
+            echo "slug=$slug" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: steps.race.outputs.slug != ''
+        with:
+          name: race-day-${{ steps.race.outputs.slug }}
+          retention-days: 14
+          path: |
+            out/raceday/
+            web/data/${{ steps.race.outputs.slug }}/
+            web/data/season-${{ env.YEAR }}.json
+            out/${{ steps.race.outputs.slug }}/*.png
+      - name: Open one review issue
+        if: steps.race.outputs.slug != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SLUG: ${{ steps.race.outputs.slug }}
+        run: |
+          set -euo pipefail
+          title="Race-day review: $SLUG"
+          titles=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" \
+            --jq '.[] | select(.pull_request == null) | .title')
+          if grep -Fxq -- "$title" <<< "$titles"; then
+            echo "Already reviewed or awaiting review: $SLUG"
+          else
+            gh issue create --title "$title" --body-file "out/raceday/$SLUG/summary.md"
+          fi

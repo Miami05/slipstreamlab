@@ -257,7 +257,7 @@ def test_vsc_is_mentioned_next_to_a_safety_car_and_split_into_runs():
 def test_every_inferred_cause_is_hedged():
     assert story.KIND_LABEL == {"battery_low": "Lost power (maybe battery)",
                                 "energy_saving": "Lifted off early (probably saving energy or cooling the car)",
-                                "tyre_wear": "Tyres probably wore out",
+                                "tyre_wear": "Got slower and stayed slower (probably worn tyres, or a car issue)",
                                 "power_cut": "Had less power for most of the race (probably a car problem)"}
     for label in story.KIND_LABEL.values():
         assert story.is_hedged(label)
@@ -267,8 +267,9 @@ def test_every_inferred_cause_is_hedged():
             d = story.speed_moment(kind, "Leclerc", 34, 28.0, 14.0, "Norris", 3.0, persistent=persistent)
             texts += [d["caption"], d["social_title"]]
     w = story.wear_moment("Hamilton", 31, 1.4, 20, 40)
-    assert w["zone_label"] == "Tyres probably worn from here"
-    assert w["social_title"].startswith("Hamilton's tyres probably wore out")
+    assert w["zone_label"] == "Probably worn tyres from here"
+    assert w["social_title"].startswith("Hamilton's lap times fell off from lap 31, probably worn tyres")
+    assert "problem with the car" in w["caption"]
     texts += [w["caption"], w["social_title"], w["zone_label"]]
     for t in texts:
         assert story.is_hedged(t), t

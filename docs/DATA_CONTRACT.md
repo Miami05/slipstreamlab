@@ -83,7 +83,7 @@ by the session's `gmt_offset`), so a Saturday-night race in Las Vegas is
   the website and validator still accept it so it can be switched back on without a contract change.
   Website labels: `battery_low` → "Lost power (maybe battery)",
   `energy_saving` → "Lifted off early (probably saving energy or cooling the car)",
-  `tyre_wear` → "Tyres probably wore out",
+  `tyre_wear` → "Got slower and stayed slower (probably worn tyres, or a car issue)" (or, when the driver retired within 10 laps, "Got slower, then retired after lap N (probably a car problem)"; same pattern for battery_low and energy_saving),
   `power_cut` → "Had less power for most of the race (probably a car problem)".
   The pipeline also writes `label` (the website's pill uses its own mapping in
   `web/assets/common.js` for these four kinds, so both must say the same).
@@ -214,6 +214,108 @@ by the session's `gmt_offset`), so a Saturday-night race in Las Vegas is
 - `segments` index into `track` points (`from`/`to` inclusive) and say who
   was faster through that part.
 - `key_moment_frac` is 0–1 of the lap time, or `null`.
+
+## `web/data/<slug>/battery.json` — flat-out speed drop
+
+`build` writes this optional file alongside `race.json`. When energy detection
+skips a race because the speed samples repeat too often, the build logs a
+NOTE and removes any stale copy.
+
+```json
+{
+  "version": 1,
+  "slug": "2026-23-yas-marina",
+  "name": "Abu Dhabi Grand Prix",
+  "licence": "Data: OpenF1 (CC BY-NC-SA 4.0)",
+  "notes": "A flat-out speed drop can have several causes. A fading slipstream and the rule that cuts electric power above 290 km/h can look like the battery running low.",
+  "track": [[0.2015, 0.5616], [0.2039, 0.5613]],
+  "straights": [
+    {"idx": 0, "fs": 0.124, "fb": 0.24534459425758431, "length_m": 597, "field_median_fall": 0.0},
+    {"idx": 1, "fs": 0.288, "fb": 0.47382237762863866, "length_m": 930, "field_median_fall": 6.0},
+    {"idx": 2, "fs": 0.527, "fb": 0.6722486123905359, "length_m": 722, "field_median_fall": 1.0}
+  ],
+  "drivers": [{
+    "code": "LEC", "name": "Leclerc", "team": "Ferrari", "colour": "#ED1131",
+    "engine": "Ferrari", "stints": [[1, 21, "SOFT"], [22, 38, "MEDIUM"], [39, 58, "SOFT"]],
+    "findings": [{"kind": "battery_low", "lap": 54, "label": "Lost power (maybe battery)", "confidence": "medium"}],
+    "dropped_close_laps": 11,
+    "laps": {"54": [[0, 0, 0.76, 287], [1, 26, 0.52, 331], [2, 12, 0.57, 303]]}
+  }]
+}
+```
+
+- `track` is the first pair's outline from `compare.json`, or `[]` when no
+  comparison is available. Use cumulative distance along the outline for
+  `fs` (start) and `fb` (usual braking point), both fractions of lap distance.
+  `idx` is zero-based. `length_m` is the detected flat-out length in whole metres.
+- Each `laps` key is a lap number as a string. Each row is
+  `[straight_idx, fall_kmh, peak_x, peak_speed_kmh]`. Both speeds are rounded
+  to whole km/h. `peak_x` runs from 0 at `fs` to 1 at `fb`, rounded to two
+  decimals. Measurement stops 50 m before `fb`. Missing passes are omitted.
+- Only laps passing `model.analysis_lap` with usable traces qualify.
+  `dropped_close_laps` counts those excluded once per lap because
+  `energy.gap_ahead_table` found a car less than 1.0 s ahead at the line.
+  `field_median_fall` is the median of unrounded drops across all retained
+  passes on that straight, rounded to one decimal, or `null` if none remain.
+- Drivers match `race.json`. Engine makers come from `slipstream/engines_<year>.json`.
+  OpenF1's `Haas F1 Team` maps to `Haas`. The [2027 map](../slipstream/engines_2027.json)
+  carries forward the [2026 suppliers](../slipstream/engines_2026.json) and adds
+  provisional Alpine names for [round-one review](RACE_DAY.md). Unlisted teams
+  and years without a map get `"unknown"`. Stints are inclusive
+  `[first_lap, last_lap, compound]` ranges.
+- `findings` contains that driver's published energy moments from `race.json`,
+  including their original confidence. Match by driver, kind and lap. These
+  links remain available even if the map's stricter filters exclude the lap.
+  The map's 50 m margin and the chart's own braking cutoff can give different
+  drops. For example, Leclerc's lap 54 above shows 26 km/h on straight 1,
+  while the linked chart measures 30 km/h.
+
+## `web/data/season-<year>.json` — engine makers
+
+`slipstream.season.run(year)` combines the year's local `battery.json` files.
+The calendar uses the round number in the race folder. Missing or empty files
+and races without qualifying passes are omitted. An empty season has empty
+`races` and `makers` arrays. The picker shows the longest straights first.
+
+```json
+{
+  "version": 1,
+  "year": 2026,
+  "licence": "Data: OpenF1 (CC BY-NC-SA 4.0)",
+  "notes": "Public data gives about 4 samples a second and has no battery channel. Car setup, slipstream and the 290 km/h rule also change the numbers. Honda and Audi have one team each.",
+  "races": [
+    {"slug": "2026-23-yas-marina", "round": 23, "name": "Abu Dhabi Grand Prix", "longest_straight_m": 930}
+  ],
+  "makers": [{
+    "engine": "Ferrari",
+    "teams": [{
+      "team": "Ferrari", "colour": "#ED1131",
+      "season": {"n_races": 1, "n_passes": 4, "big_drop_share": 0.5,
+                 "median_excess": 3, "p25": 3, "p75": 3},
+      "races": {
+        "2026-23-yas-marina": {"n_passes": 4, "big_drop_share": 0.5, "median_excess": 3, "p25": -0.5, "p75": 7,
+                               "median_drop_peak_kmh": 309.5, "share_300": 0.5}
+      }
+    }]
+  }]
+}
+```
+
+- Races are in round order. Makers and teams are alphabetical, using the
+  drivers' `engine` and `team` values. The numbers above are illustrative.
+- Pool teammates' retained passes on straights at least 500 m long with
+  a field median. Each pass contributes `fall_kmh - field_median_fall` for
+  its straight. A positive value means a larger speed drop than the field.
+- `n_passes` counts the qualifying passes. `big_drop_share` is the fraction
+  with an excess of at least 6 km/h, from 0 to 1 and rounded to three decimal
+  places. The season count and share pool all qualifying passes across races.
+- In each race, `share_300` is the fraction of qualifying passes with peak
+  speed at least 300 km/h (0 to 1). `median_drop_peak_kmh` is the median peak
+  speed of the big drops, or `null` if there were none.
+- `median_excess`, `p25` and `p75` are in km/h. Quartiles use linear
+  interpolation between observations, with both endpoints included.
+  The season spread uses one median per contributing race. A team with no
+  passes at a race has no entry for that slug and skips it in `n_races`.
 
 ## Social images
 

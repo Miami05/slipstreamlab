@@ -102,10 +102,10 @@ def make_slug(year: int, rnd: int, location: str) -> str:
 # Calendar helpers
 # ----------------------------------------------------------------------------
 
-def race_sessions(year: int) -> list[dict]:
+def race_sessions(year: int, *, max_age: float | None = None) -> list[dict]:
     """Non-cancelled race sessions of a year, oldest first. Index + 1 = round."""
-    rows = openf1.get("sessions", {"year": year, "session_name": "Race"})
-    rows = [r for r in rows if not r.get("is_cancelled")]
+    rows = openf1.get("sessions", {"year": year, "session_name": "Race"}, max_age=max_age)
+    rows = [r for r in rows if r.get("session_name") == "Race" and not r.get("is_cancelled")]
     return sorted(rows, key=lambda r: r["date_start"])
 
 
@@ -116,17 +116,26 @@ def session_for_round(year: int, rnd: int) -> dict:
     return {**sessions[rnd - 1], "round": rnd}
 
 
-def latest_session(year: int, now_epoch: float | None = None) -> dict:
-    """Most recent non-cancelled race whose start is in the past."""
+class NoFinishedRace(SystemExit):
+    """Normal before the season starts. Other calendar errors must still surface."""
+
+
+def latest_session(year: int, now_epoch: float | None = None, *, require_end: bool = False,
+                   calendar_ttl: float | None = None) -> dict:
+    """Most recent non-cancelled race finished before the given cutoff."""
     import time
     now = now_epoch if now_epoch is not None else time.time()
-    sessions = race_sessions(year)
+    sessions = race_sessions(year, max_age=calendar_ttl)
+
     def finished(s):   # a race still running (date_end in the future) is not finished
+        if require_end and not s.get("date_end"):
+            return False
         end = to_epoch(s.get("date_end")) if s.get("date_end") else to_epoch(s["date_start"]) + 3 * 3600
         return end < now
+
     done = [(i + 1, s) for i, s in enumerate(sessions) if finished(s)]
     if not done:
-        raise SystemExit(f"No finished race found for {year}.")
+        raise NoFinishedRace(f"No finished race found for {year}.")
     rnd, s = done[-1]
     return {**s, "round": rnd}
 

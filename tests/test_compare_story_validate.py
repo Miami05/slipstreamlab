@@ -207,7 +207,7 @@ def test_get_uses_disk_cache_and_skips_empty(tmp_path, monkeypatch):
 
 def test_rounds_skip_cancelled_races(monkeypatch):
     sessions = [{"session_key": i, "date_start": f"2026-{m:02d}-01T00:00:00+00:00", "is_cancelled": c,
-                 "location": f"L{i}", "meeting_key": i}
+                 "location": f"L{i}", "meeting_key": i, "session_name": "Race"}
                 for i, (m, c) in enumerate([(3, False), (4, True), (5, False), (6, False)], 1)]
     monkeypatch.setattr(openf1, "get", lambda ep, params=None, **k: list(reversed(sessions)))
     assert model.session_for_round(2026, 2)["session_key"] == 3      # the cancelled round is not counted

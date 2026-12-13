@@ -9,7 +9,7 @@ docs/VALIDATION.md) and web/data/*/race.json, and reports for each case:
 
 Pass criteria:
 * "wrong" case: gone, or relabelled / labelled so that it matches the true cause
-* "plausible" case: still present (a plausible case that disappeared is a regression)
+* "plausible" or "confirmed" case: still present (one that disappeared is a regression)
 * "unknown" case: information only
 """
 from __future__ import annotations
@@ -28,11 +28,18 @@ LAP_TOLERANCE = 3
 CAUSE_WORDS = {
     "rain": ("rain", "wet"),
     "traffic": ("traffic", "stuck behind"),
-    "blue_flags": ("blue flag", "lapped", "traffic"),
+    "blue_flags": ("blue flag", "being lapped", "traffic"),
     "cooling": ("cooling",),
-    "engine_power_cut": ("car problem", "less power for most of the race"),
+    "engine_power_cut": ("less power for most of the race",),
+    "damage": ("damage",),
+    # only the specific retirement signal counts; the tyre hedge ("or a car issue") never does
+    "car_problem": ("probably a car problem",),
+    "team_order": ("team order",),
+    "slipstream": ("slipstream", "tow"),
 }
 CAUSE_KINDS = {"engine_power_cut": {"power_cut"}}
+# verdicts whose finding must stay present: losing one is a regression
+KEEP = ("plausible", "confirmed")
 
 
 def load_cases(path: Path = CASES) -> list[dict]:
@@ -62,8 +69,9 @@ def classify(case: dict, moments: list[dict]) -> tuple[str, dict | None]:
     same_kind = [m for m in near if m["kind"] == case["kind"]]
     if same_kind:
         m = min(same_kind, key=lambda m: abs(int(m["lap"]) - int(case["lap"])))
-        if m["label"] == story.KIND_LABEL.get(m["kind"]):
-            return "present", m
+        if (m["label"] in (story.KIND_LABEL.get(m["kind"]), case.get("original_label"))
+                or story.keeps_own_cause(m["kind"], m["label"])):
+            return "present", m     # a variant label (car ahead, contact) that still names the original cause
         return "relabelled", m
     # another kind close by counts as the same finding relabelled only when it names the true cause;
     # otherwise it is an unrelated new finding and the case itself is gone
@@ -78,7 +86,7 @@ def judge(case: dict, status: str, moment: dict | None) -> bool | None:
     v = case["verdict"]
     if v == "wrong":
         return status == "gone" or matches_cause(moment, case.get("true_cause"))
-    if v == "plausible":
+    if v in KEEP:
         return status == "present"
     return None
 
@@ -105,7 +113,7 @@ def _fmt(rows: list[dict]) -> str:
         if m:
             detail = f"{m['kind']} lap {m['lap']} [{m['confidence']}] {m['label']}"
         res = {True: "ok", False: "FAIL", None: "-"}[r["ok"]]
-        if r["verdict"] == "plausible" and r["ok"] is False:
+        if r["verdict"] in KEEP and r["ok"] is False:
             res = "LOST"
         lines.append(f"{r['race'][5:]:<19}{r['driver']:<5}{r['kind']:<14}{r['lap']:>4}  {r['verdict']:<10}"
                      f"{r.get('true_cause', ''):<17}{r['status']:<11}{res:<6} {detail}")
@@ -119,7 +127,7 @@ def summary(rows: list[dict]) -> dict:
     # a race that is not built is "not built", not a regression: leave it out of the totals
     built = [r for r in rows if r["status"] != "no data"]
     wrong = [r for r in built if r["verdict"] == "wrong"]
-    plaus = [r for r in built if r["verdict"] == "plausible"]
+    plaus = [r for r in built if r["verdict"] in KEEP]
     out["missing_races"] = sorted({r["race"] for r in rows if r["status"] == "no data"})
     out["wrong_total"] = len(wrong)
     out["wrong_fixed"] = sum(1 for r in wrong if r["ok"])
@@ -136,10 +144,10 @@ def run(strict: bool = False, log=print) -> int:
     log(f"present {s['present']}  relabelled {s['relabelled']}  gone {s['gone']}"
         + (f"  (not built, left out: {', '.join(s['missing_races'])})" if s["missing_races"] else ""))
     log(f"wrong cases fixed (gone or relabelled to the true cause): {s['wrong_fixed']} / {s['wrong_total']}")
-    log(f"plausible cases still present: {s['plausible_kept']} / {s['plausible_total']}")
-    lost = [r for r in rows if r["verdict"] == "plausible" and r["ok"] is False]
+    log(f"plausible/confirmed cases still present: {s['plausible_kept']} / {s['plausible_total']}")
+    lost = [r for r in rows if r["verdict"] in KEEP and r["ok"] is False]
     for r in lost:
-        log(f"  REGRESSION: plausible case lost: {r['race']} {r['driver']} {r['kind']} lap {r['lap']}")
+        log(f"  REGRESSION: {r['verdict']} case lost: {r['race']} {r['driver']} {r['kind']} lap {r['lap']}")
     bad = s["wrong_fixed"] < s["wrong_total"] or lost
     if strict and s["missing_races"]:
         log("NOT VALIDATED: these validation races are not built, so their cases were not checked: "
