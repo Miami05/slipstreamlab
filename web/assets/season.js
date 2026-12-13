@@ -4,8 +4,22 @@ import {
   isNum, pageUrl, rgbToHex, withFigures,
 } from './common.js';
 
-const YEAR = 2026;
 const isShare = value => isNum(value) && value >= 0 && value <= 1;
+
+export function seasonYear(search, races = []) {
+  const params = new URLSearchParams(search);
+  const year = params.get('year');
+  if (/^[1-9]\d{3}$/.test(year)) return Number(year);
+  if (!Array.isArray(races)) return null;
+  const requested = params.get('race');
+  let newest = null;
+  for (const race of races) {
+    if (!/^[1-9]\d{3}$/.test(race?.year)) continue;
+    if (requested && requested === race.slug) return Number(race.year);
+    newest = Math.max(newest, Number(race.year));
+  }
+  return newest;
+}
 
 export function hasSeason(data) {
   return Array.isArray(data?.races) && data.races.length > 0 &&
@@ -94,10 +108,11 @@ function chart(data, race) {
   return card;
 }
 
-function syncLinks(data, race) {
+function syncLinks(data, race, year) {
   for (const link of document.querySelectorAll('[data-nav], [data-brand]')) {
     const page = link.dataset.nav || 'index';
-    link.href = pageUrl(page + '.html', { data, race });
+    const url = pageUrl(page + '.html', { data, race });
+    link.href = page === 'season' && year ? url + (url.includes('?') ? '&' : '?') + 'year=' + year : url;
   }
 }
 
@@ -113,7 +128,14 @@ async function start() {
   status.textContent = 'Loading the season…';
   let data;
   try {
-    data = await fetchOptional(dataRoot(search) + 'season-' + YEAR + '.json', empty);
+    const root = dataRoot(search);
+    let year = seasonYear(search);
+    if (!year) {
+      const index = await fetchOptional(root + 'index.json', empty);
+      year = seasonYear(search, index?.races);
+    }
+    if (!year) throw new EmptyError(empty);
+    data = await fetchOptional(root + 'season-' + year + '.json', empty);
     if (!hasSeason(data)) throw new EmptyError(empty);
   } catch (error) {
     const missing = error instanceof EmptyError || error instanceof SyntaxError;
@@ -137,7 +159,7 @@ async function start() {
 
   function paint() {
     const race = races.find(r => r.slug === select.value);
-    syncLinks(mode, race?.slug);
+    syncLinks(mode, race?.slug, data.year);
     content.replaceChildren(chart(data, race),
       el('p', { class: 'hint' }, withFigures('We compare each pass with the field median on the same straight. Positive numbers mean a bigger drop. Only straights of at least 500 m count. We leave out laps with another car less than 1 second ahead at the line.')));
   }
@@ -148,6 +170,8 @@ async function start() {
   }
   select.addEventListener('change', () => {
     const url = new URL(window.location.href);
+    // Clearing an older race deep link must keep its season on reload.
+    url.searchParams.set('year', data.year);
     if (select.value) url.searchParams.set('race', select.value);
     else url.searchParams.delete('race');
     window.history.pushState(null, '', url);

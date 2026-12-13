@@ -18,6 +18,10 @@ def main(argv=None) -> int:
     b.add_argument("--refresh", action="store_true",
                    help="ignore the local OpenF1 cache for this race and download it again (slow: minutes)")
 
+    r = sub.add_parser("raceday", help="prepare the latest eligible race for review")
+    r.add_argument("--year", type=int, required=True)
+    r.add_argument("--force", action="store_true", help="rebuild even if complete, keeping the 45-minute wait")
+
     s = sub.add_parser("social", help="render 1080x1920 images for the top 3 moments")
     s.add_argument("--race", required=True, help="slug, e.g. 2026-21-las-vegas")
     s.add_argument("--video", action="store_true", help="also write an animated MP4 (or GIF without ffmpeg)")
@@ -37,6 +41,9 @@ def main(argv=None) -> int:
     if args.cmd == "build":
         from .build import build
         build(args.year, rnd=args.round, latest=args.latest, refresh=args.refresh)
+    elif args.cmd == "raceday":
+        from .raceday import run
+        return run(args.year, force=args.force)
     elif args.cmd == "evaluate":
         from .evaluate import run as evaluate_run
         return evaluate_run(strict=args.strict)

@@ -1,9 +1,26 @@
 # Handoff — SlipstreamLab
 
-_Last updated: 2026-12-13 01:48 CET (branch `validation/qatar-abu-dhabi-2026`, HEAD `5e21c67`, step 3 uncommitted)_
+_Last updated: 2026-12-13 02:00 CET (branch `validation/qatar-abu-dhabi-2026`, HEAD `e8bd15a`, race-day work local)_
 
 ## Current state (2026-12-13)
-**Step 3, local and uncommitted.** The season CLI generates `web/data/season-2026.json` from local battery files for 21 races, 11 teams and 5 makers. The chart plots the share of qualifying passes with an excess drop of at least 6 km/h. The season share pools passes, and the secondary spread uses race medians. Race links, browser history and keyboard selection work on the season page. The demo and data contract include the new fields.
+**2027 race-day pipeline, local and uncommitted.** Start with [RACE_DAY.md](docs/RACE_DAY.md)
+and [VALIDATION.md](docs/VALIDATION.md). **NOT YET. Hosting stays off.** No deployment,
+commit or live issue creation. Pages is unchanged and manual-only.
+
+- `python -m slipstream raceday --year 2027` prepares the latest eligible Grand Prix.
+  The new Action handles the cache, artifacts and one review issue per race. The
+  claude.ai routine only reads the issue, researches quotes and grades findings.
+- Verified locally with `PYTHONUTF8=1`, 214 pytest tests and 42 Node checks. YAML and
+  stubbed Git Bash workflow checks passed. The Action has not run on GitHub.
+  Cached 2026 skip → `--force` → skip worked offline. Verified four findings in
+  `out/raceday/2026-23-yas-marina/summary.md`, three PNGs and a 21-race season.
+- Concurrent detector, evaluator, story and accuracy-test edits and rebuilds changed
+  the evaluation totals during testing. The race-day change in `build.py` only pins
+  the selected session. Recheck `git status --short` and the generated data before
+  interpreting results. At round 1 verify the engine map and Alpine names, re-check
+  thresholds, and keep tuning races separate from clean validation.
+
+**Step 3, committed in `e8bd15a`.** The season CLI generates `web/data/season-2026.json` from local battery files for 21 races, 11 teams and 5 makers. The chart plots the share of qualifying passes with an excess drop of at least 6 km/h. The season share pools passes, and the secondary spread uses race medians. Race links, browser history and keyboard selection work on the season page. The demo and data contract include the new fields.
 
 - Verified 2026-12-13 with `PYTHONUTF8=1` and `.venv/Scripts/python -m slipstream season --year 2026`. Full pytest passed 191 tests, and all three Node files passed 40 tests.
 - Headless Edge against `127.0.0.1:8765` passed 26 checks with zero JavaScript errors, including the season, Shanghai, Spielberg, Baku and the demo at 320 and 1280 px. All five pages fit at 320 px. The specified 9000 ms virtual-time command passed 10 render checks. Local screenshots are `out/season-big-drops-{320,1280}.png`.
@@ -32,14 +49,7 @@ Resume by checking `git status --short` and the available battery files.
 - ~~Battery map step 1~~: `battery.json` per race (`slipstream/battery.py`, `engines_2026.json`).
 - Plan for the rest: docs/BATTERY_MAP_PLAN.md (reviewed by Gemini Neon; its "Changes after review" win).
 
-**Open, in order:** Fable (advisor) final check → 2027 race-day pipeline (below) → owner decides push/PR.
-Full-season 2026 build was running locally (rounds 1–24) to find rounds that fail to build.
-
-**2027 race-day pipeline (plan):** GitHub Action builds the latest race the morning after (GitHub can reach
-OpenF1; the routine can't), renders social images, runs evaluate, opens an issue for review — never deploys.
-A Claude routine reads that issue (no OpenF1 needed), researches quotes, opens a validation PR. Deploy builds
-"all finished rounds" instead of a hand-typed list. Season setting instead of hard-coded 2026; engines_2027.json;
-re-check thresholds after the first 2027 races (Neon is researching the 2027 rule changes).
+**Open:** Fable (advisor) final check, then owner decides push/PR.
 
 **Traps:**
 - Windows: use `.venv\Scripts\python` and set `PYTHONUTF8=1` (evaluate reads JSON without an encoding).
@@ -65,7 +75,7 @@ Start with [README.md](README.md), then [docs/ARCHITECTURE.md](docs/ARCHITECTURE
 | Website (5 pages locally) | ✅ works on real data and on the demo (`?data=sample`) |
 | Social images/videos (1080×1920, safe zones) | ✅ PNG + MP4 (H.264, bundled ffmpeg via imageio-ffmpeg; GIF only as fallback) |
 | Tests | ✅ pytest (no network) + Node tests; CI in `.github/workflows/tests.yml` |
-| Real-world validation | ⚠️ 6 races checked (28 findings). Qatar + Abu Dhabi out of sample → **NOT YET** (too few checkable findings; 1 disputed wrong). See [docs/VALIDATION.md](docs/VALIDATION.md) |
+| Real-world validation | ⚠️ 17 races checked (86 findings). **NOT YET**. Next clean test in 2027. See [docs/VALIDATION.md](docs/VALIDATION.md) |
 | Code review | Fable + Neon (Gemini) + Sol verify — workflow `.claude/workflows/slipstream-review.js`. 13 rounds done (Fable + Neon + Sol each time); every confirmed finding is fixed and every edge case is a test. Final round (base `eb4f1fa`, Fable + Neon, both completed): 0 confirmed findings. Next review: base = the commit after this one. |
 | Hosting | ⏸️ ready but switched off on purpose: `.github/workflows/pages.yml` (manual trigger only). See "Deploying" below. |
 
@@ -99,9 +109,7 @@ and the Antigravity CLI (`agy`) logged in.
    **Every run replaces the whole site** — list every race you want online.
    It builds the race data inside the Action (never committed) and publishes `web/`.
 3. Site URL: `https://miami05.github.io/slipstreamlab/`.
-**Decision (Ledio, 2026-11-23): wait for the Qatar/Abu Dhabi validation before deploying.**
-Not done yet on purpose: 6 of 15 checkable findings were wrong before the fixes and the fixes
-are only proven on the same 4 races.
+**Hosting stays off until [VALIDATION.md](docs/VALIDATION.md) explicitly says GO.**
 
 ## Known limitations
 - Engine power cuts (Gasly, Las Vegas) can't be told apart from battery limits in public data.
@@ -110,7 +118,7 @@ are only proven on the same 4 races.
 - What-if only moves **green-flag** stops and skips rain-tyre changes (Las Vegas and São Paulo: none qualify → the page explains why).
 - Red flags are detected from real Mexico 2026 message formats; other formats may differ.
 - Some feeds are degraded (Budapest: repeated samples) → fewer findings there.
-- 0 findings are "confirmed" yet — most are "plausible". Post-race quotes rarely name a lap.
+- Post-race quotes rarely name a lap. Many findings remain uncheckable.
 - Depends on OpenF1 staying free; the client is isolated in `slipstream/openf1.py`.
 
 ## Scheduled validation (cloud routines) — ran, but could not reach OpenF1
@@ -120,6 +128,6 @@ are only proven on the same 4 races.
 
 ## Next steps (suggested order)
 1. Fable final check of the local season page (see the current state above).
-2. 2027 race-day pipeline (see "Current state").
-3. More checkable findings before going live (the go-live rule needs ≥ 5 checkable, ≤ 1 wrong, none high).
+2. Follow the [2027 race-day checklist](docs/RACE_DAY.md) at round 1.
+3. Apply the current [validation rule](docs/VALIDATION.md) before considering hosting.
 4. First social posts from the strongest findings (r/F1Technical — post the image, not a link) only after GO.

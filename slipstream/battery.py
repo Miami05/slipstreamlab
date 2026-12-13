@@ -12,9 +12,18 @@ BRAKE_MARGIN_M = 50.0
 NOTES = ("A flat-out speed drop can have several causes. A fading slipstream and the rule "
          "that cuts electric power above 290 km/h can look like the battery running low.")
 
-# Reviewed team list in docs/BATTERY_MAP_PLAN.md (2026-12-13). OpenF1 spells Haas in full.
-ENGINES_2026 = json.loads(Path(__file__).with_name("engines_2026.json").read_text(encoding="utf-8"))
+# OpenF1 spells Haas in full. The reported Alpine rename is unverified.
+# Check the exact aliases in engines_2027.json against OpenF1 team_name at round 1.
 TEAM_NAMES = {"Haas F1 Team": "Haas"}
+
+
+def load_engines(year: int) -> dict[str, str]:
+    path = Path(__file__).with_name(f"engines_{year}.json")
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        print(f"  NOTE: engine maker unknown for {year}")
+        return {}
 
 
 def build(rd: model.RaceData, race: dict, ctx: dict, gaps: dict, track: list) -> dict | None:
@@ -22,7 +31,9 @@ def build(rd: model.RaceData, race: dict, ctx: dict, gaps: dict, track: list) ->
     if ctx.get("skipped"):
         return None
 
-    engines = ENGINES_2026 if rd.session.get("year") == 2026 else {}
+    year = rd.session.get("year")
+    engines = load_engines(year)
+    notes = NOTES if engines else f"{NOTES} Note: engine maker unknown for {year}."
     drivers = {}
     for d in race["drivers"]:
         team = d["team"]
@@ -72,5 +83,5 @@ def build(rd: model.RaceData, race: dict, ctx: dict, gaps: dict, track: list) ->
         straights.append({"idx": s.idx, "fs": s.fs, "fb": s.fb, "length_m": round(s.length_m),
                           "field_median_fall": round(median(values), 1) if values else None})
     return {"version": 1, "slug": race["slug"], "name": race["name"],
-            "licence": "Data: OpenF1 (CC BY-NC-SA 4.0)", "notes": NOTES,
+            "licence": "Data: OpenF1 (CC BY-NC-SA 4.0)", "notes": notes,
             "track": track, "straights": straights, "drivers": list(drivers.values())}

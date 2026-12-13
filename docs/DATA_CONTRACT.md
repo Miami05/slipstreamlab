@@ -257,10 +257,12 @@ NOTE and removes any stale copy.
   `energy.gap_ahead_table` found a car less than 1.0 s ahead at the line.
   `field_median_fall` is the median of unrounded drops across all retained
   passes on that straight, rounded to one decimal, or `null` if none remain.
-- Drivers match `race.json`. The reviewed [2026 engine list](../slipstream/engines_2026.json)
-  uses the [plan's team names](BATTERY_MAP_PLAN.md).
-  OpenF1's `Haas F1 Team` maps to `Haas`. Unlisted teams and other years get
-  `"unknown"`. Stints are inclusive `[first_lap, last_lap, compound]` ranges.
+- Drivers match `race.json`. Engine makers come from `slipstream/engines_<year>.json`.
+  OpenF1's `Haas F1 Team` maps to `Haas`. The [2027 map](../slipstream/engines_2027.json)
+  carries forward the [2026 suppliers](../slipstream/engines_2026.json) and adds
+  provisional Alpine names for [round-one review](RACE_DAY.md). Unlisted teams
+  and years without a map get `"unknown"`. Stints are inclusive
+  `[first_lap, last_lap, compound]` ranges.
 - `findings` contains that driver's published energy moments from `race.json`,
   including their original confidence. Match by driver, kind and lap. These
   links remain available even if the map's stricter filters exclude the lap.

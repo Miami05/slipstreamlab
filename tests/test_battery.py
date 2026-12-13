@@ -46,6 +46,29 @@ def export(rd, race):
     return battery.build(rd, race, ctx, gaps, [[0.1, 0.5], [0.2, 0.4]])
 
 
+def test_2027_makers_and_exact_alpine_names(field):
+    engines = battery.load_engines(2027)
+    assert battery.load_engines(2026).items() <= engines.items()
+    for name in ("Alpine", "BWT Alpine F1 Team", "Gucci Racing Alpine",
+                 "Gucci Racing Alpine Formula One Team"):
+        assert engines[name] == "Mercedes"
+    rd, race = field
+    rd.session["year"] = 2027
+    race["drivers"][0]["team"] = "Gucci Racing Alpine"
+    race["drivers"][1]["team"] = "Alpine Junior"
+    assert [d["engine"] for d in export(rd, race)["drivers"]] == ["Mercedes", "unknown"]
+
+
+def test_missing_season_never_inherits_a_supplier(field, capsys):
+    rd, race = field
+    rd.session["year"] = 2099
+    assert battery.load_engines(2099) == {}
+    assert "engine maker unknown for 2099" in capsys.readouterr().out
+    data = export(rd, race)
+    assert "engine maker unknown for 2099" in data["notes"]
+    assert all(d["engine"] == "unknown" for d in data["drivers"])
+
+
 def test_shape_rounding_stints_and_links(field):
     obj = export(*field)
     assert obj["version"] == 1 and obj["slug"] == "2026-01-test" and obj["name"] == "Test Race"
