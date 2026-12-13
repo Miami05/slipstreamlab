@@ -254,10 +254,10 @@ Full list: `tests/validation_cases.json`.
 
 | Rule | Strict grading (kept) | Lenient (own "may be traffic" caveat excuses the label) |
 |---|---|---|
-| 1. Wrong ≤ 10 % of checkable | ❌ 6 of 20 = 30 % | ✅ 2 of 16 = 12.5 % → ❌ (still over 10 %) |
+| 1. Wrong ≤ 10 % of checkable | ❌ 6 of 20 = 30 % | ❌ 3 of 17 = 18 % |
 | 2. No wrong at high confidence | ✅ | ✅ |
 | 3. No wrong in an already fixed pattern | ❌ Bottas (blue flags), and traffic ×3 | ❌ Bottas (blue flags) |
-| 4. At least 12 checkable | ✅ 20 | ✅ 16 |
+| 4. At least 12 checkable | ✅ 20 | ✅ 17 |
 | Hedge hits ≤ 1/3 of checkable tyre findings | ✅ 2 of 11 | ✅ |
 
 **Verdict: NOT YET.** What worked: the retirement signal was right both times it fired (Alonso, Albon), and the
