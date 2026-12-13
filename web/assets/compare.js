@@ -3,7 +3,7 @@ import {
   bootPage, el, svgEl, clear, fetchJSON, fetchOptional, EmptyError, driverMap, lastName, colorFor,
   lightenForText, colorsClose, mixWithWhite, fitPoints, interpolatePath, cumulativeDistances,
   makeGapReader, aheadText, formatLapTime, validTrack, validPath, clamp, isNum,
-  MAP_WIDTH as MW, MAP_HEIGHT as MH, mapLabel, positionMapLabels, withFigures,
+  MAP_WIDTH as MW, MAP_HEIGHT as MH, mapLabel, positionMapLabels, trackLine, withFigures,
 } from './common.js';
 
 const NORMAL_SECONDS = 20; // a whole lap plays in about 20 s at normal speed
@@ -89,16 +89,15 @@ function render(data, ctx) {
     resize.disconnect();
     clear(svg);
     const { p, track, nameA, nameB, colorA, colorB } = cur;
-    const pts = track.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1));
-    svg.appendChild(svgEl('polyline', { points: pts.join(' '), fill: 'none', stroke: '#333B47', 'stroke-width': 20, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    svg.appendChild(trackLine(track));
     (Array.isArray(p.segments) ? p.segments : []).forEach((s) => {
       if (!s || !isNum(s.from) || !isNum(s.to)) return;
-      const from = clamp(Math.round(s.from), 0, pts.length - 1);
-      const to = clamp(Math.round(s.to), 0, pts.length - 1);
+      const from = clamp(Math.round(s.from), 0, track.length - 1);
+      const to = clamp(Math.round(s.to), 0, track.length - 1);
       if (to <= from) return;
       const color = s.faster === p.a ? colorA : s.faster === p.b ? colorB : null;
       if (!color) return;
-      svg.appendChild(svgEl('polyline', { points: pts.slice(from, to + 1).join(' '), fill: 'none', stroke: color, 'stroke-width': 6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+      svg.appendChild(trackLine(track.slice(from, to + 1), color, 6));
     });
     cur.dotA = svgEl('circle', { r: 12, fill: colorA, stroke: '#0E1116', 'stroke-width': 2 });
     cur.dotB = svgEl('circle', { r: 12, fill: colorB, stroke: '#0E1116', 'stroke-width': 2 });

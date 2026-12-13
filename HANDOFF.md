@@ -1,9 +1,16 @@
 # Handoff — SlipstreamLab
 
-_Last updated: 2026-12-13 (branch `validation/qatar-abu-dhabi-2026`, not pushed)_
+_Last updated: 2026-12-13 01:04 CET (branch `validation/qatar-abu-dhabi-2026`, HEAD `694595c`, step 2 uncommitted)_
 
 ## Current state (2026-12-13)
-**Done on this branch (all committed, tests green: 183 pytest + 27 node):**
+**Step 2, local working tree.** `web/battery.html` and `web/assets/battery.js` add Flat-out speed drop,
+with shared map drawing, navigation, race filtering and demo data. The home page only accepts race links.
+All 34 Node tests (including `tests/web/test_battery.mjs`) and 183 pytest tests passed. Chromium checked
+the demo and the four local battery races then available (Spielberg, Silverstone, Spa, Yas Marina),
+including comparisons at 320px, missing laps and keyboard selection. No pipeline changes, commit or deployment.
+Resume by checking `git status --short` and the available battery files. Step 3 requires a separate request.
+
+**Previously committed on this branch:**
 - ~~Validate Qatar + Abu Dhabi~~ → **NOT YET** (go-live rule written *before* grading, in docs/VALIDATION.md):
   1 wrong (Russell Qatar, high-confidence tyre wear that was floor damage; disputed by Astra), only 3 of 9
   checkable (rule needs 5), first ✅ confirmed (Norris Abu Dhabi tyres). Codex Astra graded blind, agreed 7/9.
@@ -18,7 +25,7 @@ _Last updated: 2026-12-13 (branch `validation/qatar-abu-dhabi-2026`, not pushed)
 - ~~Battery map step 1~~: `battery.json` per race (`slipstream/battery.py`, `engines_2026.json`).
 - Plan for the rest: docs/BATTERY_MAP_PLAN.md (reviewed by Gemini Neon; its "Changes after review" win).
 
-**Open, in order:** battery map step 2 (`battery.html`) → step 3 (season command + `season.html`) →
+**Open, in order:** step 3 (season command + `season.html`) →
 Fable (advisor) final check → 2027 race-day pipeline (below) → owner decides push/PR.
 Full-season 2026 build was running locally (rounds 1–24) to find rounds that fail to build.
 
@@ -49,7 +56,7 @@ Start with [README.md](README.md), then [docs/ARCHITECTURE.md](docs/ARCHITECTURE
 | Area | State |
 |---|---|
 | Pipeline (OpenF1 → JSON) | ✅ works on the 2026 races built so far (7 validation races + season build); writes race/whatif/compare/battery JSON |
-| Website (3 pages) | ✅ works on real data and on the demo (`?data=sample`) |
+| Website (4 pages locally) | ✅ works on real data and on the demo (`?data=sample`) |
 | Social images/videos (1080×1920, safe zones) | ✅ PNG + MP4 (H.264, bundled ffmpeg via imageio-ffmpeg; GIF only as fallback) |
 | Tests | ✅ pytest (no network) + Node tests; CI in `.github/workflows/tests.yml` |
 | Real-world validation | ⚠️ 6 races checked (28 findings). Qatar + Abu Dhabi out of sample → **NOT YET** (too few checkable findings; 1 disputed wrong). See [docs/VALIDATION.md](docs/VALIDATION.md) |
@@ -106,7 +113,7 @@ are only proven on the same 4 races.
   and sent a push notification). Validation was then done by hand on 2026-12-13 (see VALIDATION.md).
 
 ## Next steps (suggested order)
-1. Battery map step 2 + 3 (see docs/BATTERY_MAP_PLAN.md), then Fable final check.
+1. Battery map step 3 (see docs/BATTERY_MAP_PLAN.md), then Fable final check.
 2. 2027 race-day pipeline (see "Current state").
 3. More checkable findings before going live (the go-live rule needs ≥ 5 checkable, ≤ 1 wrong, none high).
 4. First social posts from the strongest findings (r/F1Technical — post the image, not a link) only after GO.

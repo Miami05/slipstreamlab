@@ -261,7 +261,9 @@ function render(race, ctx) {
     }
   });
 
-  select(0);
+  const finding = new URLSearchParams(window.location.search).get('finding');
+  const linked = finding ? moments.findIndex(m => [ctx.slug, m.driver, m.kind, m.lap].join('/') === finding) : -1;
+  select(Math.max(0, linked));
   const resize = new ResizeObserver(redraw);
   resize.observe(svg);
   return () => resize.disconnect();

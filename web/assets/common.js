@@ -446,10 +446,11 @@ export function dataRoot(search) {
 }
 
 /** Build a relative URL like "whatif.html?race=abc&data=sample". */
-export function pageUrl(page, { race, data } = {}) {
+export function pageUrl(page, { race, data, finding } = {}) {
   const p = new URLSearchParams();
   if (race) p.set('race', race);
   if (data) p.set('data', data);
+  if (finding) p.set('finding', finding);
   const q = p.toString();
   return page + (q ? '?' + q : '');
 }
@@ -551,6 +552,14 @@ export function svgEl(tag, attrs, ...kids) {
 export const MAP_WIDTH = 448;
 export const MAP_HEIGHT = 360;
 
+export function trackLine(track, color = '#333B47', width = 20) {
+  const points = track.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join(' ');
+  return svgEl('polyline', {
+    points, fill: 'none', stroke: color, 'stroke-width': width,
+    'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+  });
+}
+
 export function mapLabel(name, color, gap) {
   return svgEl('g', {
     class: 'map-label', 'text-anchor': 'middle', stroke: CARD_BG, 'stroke-width': 4, 'paint-order': 'stroke',
@@ -634,12 +643,13 @@ export function clear(node) {
 /* ------------------------------------------------------------------ */
 
 /**
- * bootPage({ page, load, render })
+ * bootPage({ page, load, render, available, emptyTitle })
+ *   available(race, root) -> optional async check before choosing a race
  *   load(ctx)  -> Promise<data>   fetches what the page needs (throw EmptyError for "nothing here")
  *   render(data, ctx) -> optional cleanup function; builds into ctx.content
  * ctx = { slug, race (index entry), root, data (mode), content }
  */
-export async function bootPage({ page, load, render }) {
+export async function bootPage({ page, load, render, available, emptyTitle }) {
   const search = window.location.search;
   const params = new URLSearchParams(search);
   const mode = dataMode(search);
@@ -735,13 +745,20 @@ export async function bootPage({ page, load, render }) {
   try {
     const index = await fetchJSON(root + 'index.json');
     races = Array.isArray(index && index.races) ? index.races.filter((r) => r && r.slug) : [];
+    if (available) {
+      const checks = await Promise.allSettled(races.map((race) => available(race, root)));
+      races = races.filter((_, i) => checks[i].status === 'fulfilled' && checks[i].value);
+      const failed = checks.find(check => check.status === 'rejected');
+      if (!races.length && failed) throw failed.reason;
+    }
   } catch (err) {
     console.error(err);
     showStatus('error', 'Couldn’t load the race list', 'Check your connection, then try again.', () => window.location.reload());
     return;
   }
   if (races.length === 0) {
-    showStatus('empty', 'No races yet', 'The first one appears after the next Grand Prix.');
+    syncLinks(null);
+    showStatus('empty', emptyTitle || 'No races yet', emptyTitle ? '' : 'The first one appears after the next Grand Prix.');
     return;
   }
   const slug = chooseRace(races, params.get('race'), readStored());
