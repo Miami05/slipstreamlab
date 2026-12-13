@@ -1,6 +1,6 @@
 # Validation: are our explanations right?
 
-**Status (2026-12-13): 6 races checked, verdict NOT YET (see "Go-live check"). Don't share findings widely yet.**
+**Status (2026-12-13): 10 races checked (52 findings), verdict NOT YET — 31 % of checkable findings wrong, mostly car problems read as tyres/power (see "Go-live check, extended rule"). Don't share findings widely yet.**
 
 ## The big weakness
 
@@ -161,6 +161,48 @@ verdicts. It agreed on 7 of 9; the two disagreements (Russell, Norris Qatar) are
 **Verdict: NOT YET.** Not because many causes were wrong — only one was, and it is disputed — but because
 two races gave too little evidence: 6 of 9 findings nobody talked about. The tool's weakest claim is still
 tyre wear at high confidence; a high-confidence tyre finding that is really damage is exactly what costs trust.
+
+### Rounds 7–10 (Barcelona, Austria, Silverstone, Spa) — checked 2026-12-13 (out of sample)
+
+24 findings. Quotes collected by Gemini Neon; every quote used for a verdict was re-checked on its page
+(10 of 11 found; Hamilton's was reworded on the page, same meaning; the Guardian live blog could not be fetched,
+so its lap-27 quote is not used). Codex Astra graded blind and agreed on 20 of 24. Full list with notes:
+`tests/validation_cases.json`.
+
+| Race | Finding | Conf. | Verdict | Decisive quote |
+|---|---|---|---|---|
+| Barcelona | Bottas lap 7 → tyres | low | ❌ Wrong (car problem) | "We saw an issue with some overheating issue again" — retired after 15 laps |
+| Barcelona | Leclerc lap 49 → tyres | low | ⬜ Unknown (Astra 🟡) | two-stop "a bit of a mistake", but a hydraulic failure ended his race |
+| Austria | Hamilton lap 40 → lost power | medium | 🟡 Plausible (strong) | "It's just deployment at the end. Ours tails off" |
+| Austria | Leclerc lap 69 → lost power | medium | 🟡 Plausible | teammate on Ferrari deployment tailing off |
+| Austria | Lindblad lap 33 → tyres | medium | ❌ Wrong, disputed (team order) | struggled with braking and on the Hard; radio "Lift off, please" to hold position (Claude 🟡 weak, Astra ❌ brakes) |
+| Austria | Ocon lap 45 → tyres | medium | 🟡 Plausible | "I'm sliding on the tyres… after that, I'm getting overtaken" |
+| Austria | Verstappen lap 34 → tyres | medium | ❌ Wrong (car problem) | "for half the race, problems with the rear of the car", brake issues |
+| Silverstone | Alonso lap 33 → lifted off | medium | 🟡 Plausible (weak) | Honda: "challenging for energy management" |
+| Silverstone | Piastri lap 9 → tyres | medium | 🟡 Plausible (weak) | Pirelli: degradation higher in the opening phase |
+| Silverstone | Hülkenberg lap 30 → lost power | medium | ❌ Wrong, disputed (car problem) | gearbox issue, "turning point… round Lap 34" (Astra ⬜: started later) |
+| Spa | Ocon lap 33 → lost power | medium | 🟡 Plausible | "still struggling with straight-line speed" |
+| Spa | Piastri lap 29 → tyres | medium | 🟡 Plausible (Astra ✅) | Stella: damage "accelerated degradation in the second half of both stints" |
+| Spa | Colapinto lap 36 → lost power | medium | 🟡 Plausible (strong) | "you lose 7 tenths just with the tow and the energy" |
+| Spa | Verstappen lap 28 → tyres | medium | 🟡 Plausible | "we struggled a bit on the Hard tyres in terms of grip" |
+
+The other 10 findings: nobody talked about them (⬜).
+
+### Go-live check, extended rule (six out-of-sample races: 7, 8, 9, 10, 22, 23)
+
+| Rule | Result |
+|---|---|
+| 1. Wrong ≤ 10 % of checkable | ❌ **5 of 16 = 31 %** (Astra's grading: 3 of 16 = 19 %) |
+| 2. No wrong at high confidence (current code) | ✅ none (all wrong findings are medium or low) |
+| 3. No wrong in an already fixed pattern | ✅ none |
+| 4. At least 12 checkable | ✅ 16 |
+
+**Verdict: NOT YET — and now for a clear reason.** The evidence is enough; the error rate is too high.
+**New error pattern: car problems read as tyre wear or lost power** — overheating (Bottas), a mechanical rear/brake
+problem (Verstappen, Austria), a gearbox failure (Hülkenberg), floor damage (Russell, Qatar). Lap times and speed
+traces alone cannot tell these apart. Next fix to try: say so in the label (e.g. "Got slower over the stint —
+worn tyres or a car problem") and/or detect a car problem from what follows (retirement, unplanned stop,
+car-problem race-control messages), then re-check the 52 cases with `evaluate --strict`.
 
 ## Summary after 4 races (19 findings, before the fixes)
 

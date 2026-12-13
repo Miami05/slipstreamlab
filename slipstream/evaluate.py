@@ -32,6 +32,8 @@ CAUSE_WORDS = {
     "cooling": ("cooling",),
     "engine_power_cut": ("car problem", "less power for most of the race"),
     "damage": ("damage",),
+    "car_problem": ("car problem",),
+    "team_order": ("team order",),
 }
 CAUSE_KINDS = {"engine_power_cut": {"power_cut"}}
 # verdicts whose finding must stay present: losing one is a regression
