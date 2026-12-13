@@ -35,6 +35,7 @@ CAUSE_WORDS = {
     # only the specific retirement signal counts; the tyre hedge ("or a car issue") never does
     "car_problem": ("probably a car problem",),
     "team_order": ("team order",),
+    "slipstream": ("slipstream", "tow"),
 }
 CAUSE_KINDS = {"engine_power_cut": {"power_cut"}}
 # verdicts whose finding must stay present: losing one is a regression

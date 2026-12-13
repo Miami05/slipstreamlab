@@ -481,9 +481,9 @@ def moment(driver, kind, lap, label=None, conf="medium"):
 
 def test_validation_cases_file_matches_the_documented_counts():
     cases = evaluate.load_cases()
-    assert len(cases) == 52
-    by = {v: sum(c["verdict"] == v for c in cases) for v in ("confirmed", "plausible", "unknown", "wrong")}
-    assert by == {"confirmed": 1, "plausible": 19, "unknown": 21, "wrong": 11}
+    assert len(cases) == 86
+    by = {v: sum(c["verdict"] == v for c in cases) for v in ("confirmed", "plausible", "unknown", "wrong", "hedge_hit")}
+    assert by == {"confirmed": 4, "plausible": 30, "unknown": 33, "wrong": 17, "hedge_hit": 2}
     for c in cases:
         assert c["kind"] in story.KIND_LABEL and c["race"].startswith("2026-")
         if c["verdict"] == "wrong":

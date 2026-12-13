@@ -1,6 +1,6 @@
 # Validation: are our explanations right?
 
-**Status (2026-12-13): 10 races checked (52 findings), verdict NOT YET — 31 % of checkable findings wrong, mostly car problems read as tyres/power (see "Go-live check, extended rule"). Don't share findings widely yet.**
+**Status (2026-12-13): 17 races checked (86 findings). Car-problem fix tested on a hold-out (rounds 11–17): still NOT YET — blue-flag laps, car-ahead caveats, slipstream. Next clean test: the first 2027 races. Don't share findings widely yet.**
 
 ## The big weakness
 
@@ -225,6 +225,49 @@ not useful. The evaluator only counts a wrong case as fixed when the specific re
 
 **GO LIVE** on the hold-out only if: wrong ≤ 10 % of checkable, at least 12 checkable, no wrong at high
 confidence, no wrong in an already fixed pattern.
+
+### Hold-out rounds 11–17 after the car-problem fix — checked 2026-12-13
+
+34 findings (the code frozen at `5e21c67`). Quotes collected by Gemini Neon; every quote behind a verdict
+re-checked on its page (18 of 19 found; the Williams Singapore radio page failed, so Albon's "level 4 LiCo"
+is not used). Astra graded blind. **The two gradings split one way:** Astra called 6 findings wrong that Claude
+called unknown. Claude built the fix, so the stricter grading is kept wherever they disagree, following the
+earlier precedents (Austin Russell "stuck behind" = wrong; Austin Pérez blue flags = wrong).
+
+| Finding | Conf. | Verdict | Decisive quote |
+|---|---|---|---|
+| Monza Bottas lap 48 → lost power | medium | ❌ Wrong (blue flags, **already-fixed pattern**) | "my last stint was pretty mixed with the blue flags"; lap 48 is on his blue-flag list |
+| Zandvoort Hamilton lap 66 → tyres | low | ❌ Wrong, disputed (traffic) | "could not find a way past Russell" — the finding itself said "may be traffic" |
+| Madrid Antonelli lap 18 → lifted off | low | ❌ Wrong, disputed (traffic) | Verstappen: "Kimi was getting held up by Charles" — the finding itself named the car ahead |
+| Baku Bearman lap 48 → lost power | medium | ❌ Wrong, disputed (traffic) | "after the restart I was really stuck there" — the finding itself named the car ahead |
+| Monza Norris lap 23 → lost power | medium | ❌ Wrong, disputed (slipstream) | "losing the tow … in the middle phase of the race" |
+| Baku Lawson lap 47 → lifted off | low | ❌ Wrong, disputed (damage) | "it put a hole in my floor, and we just couldn't fight after that" |
+| Baku Alonso lap 17 → **retired, probably a car problem** | low | ✅ Confirmed | "losing a lot of time on the straights", suspected PU issue, retired lap 20 |
+| Bahrain/Sepang Albon lap 36 → **retired, probably a car problem** | low | ✅ Confirmed | "a gearbox problem that ended our race" |
+| Singapore Hamilton lap 32 → tyres | medium | ✅ Confirmed | "I was struggling massively with tyre degradation" |
+| Zandvoort Bottas lap 41, Singapore Lindblad lap 34 → tyres | medium | 🔸 Hedge hit (car problem) | hydraulic rear-wing issue; "power unit consistency issues" |
+
+Plus 11 plausible findings (Bortoleto, Hadjar, Ocon, Russell ×2, Bearman, Pérez, Lindblad ×3, Albon) and 18 unknown.
+Full list: `tests/validation_cases.json`.
+
+**Go-live check on the hold-out:**
+
+| Rule | Strict grading (kept) | Lenient (own "may be traffic" caveat excuses the label) |
+|---|---|---|
+| 1. Wrong ≤ 10 % of checkable | ❌ 6 of 20 = 30 % | ✅ 2 of 16 = 12.5 % → ❌ (still over 10 %) |
+| 2. No wrong at high confidence | ✅ | ✅ |
+| 3. No wrong in an already fixed pattern | ❌ Bottas (blue flags), and traffic ×3 | ❌ Bottas (blue flags) |
+| 4. At least 12 checkable | ✅ 20 | ✅ 16 |
+| Hedge hits ≤ 1/3 of checkable tyre findings | ✅ 2 of 11 | ✅ |
+
+**Verdict: NOT YET.** What worked: the retirement signal was right both times it fired (Alonso, Albon), and the
+tyre hedge caught two car problems honestly. What is left: (1) speed drops on blue-flag laps (the detector keeps
+them by design — Bottas shows that is wrong at least sometimes); (2) findings whose own text says a car close
+ahead "can explain it" still lead with a cause; (3) slipstream/tow and damage.
+
+**Rounds 11–17 are now tuning data too.** The only unread rounds under the current rules are 4–6 (about 10
+findings: fewer than the 12 checkable needed), and rounds 1–3 ran under the earlier energy rules. So **the next
+clean test is the first 2027 races** (new energy rules: thresholds must be re-checked first). Hosting stays off.
 
 ## Summary after 4 races (19 findings, before the fixes)
 
