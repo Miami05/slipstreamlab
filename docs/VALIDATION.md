@@ -209,7 +209,7 @@ car-problem race-control messages), then re-check the 52 cases with `evaluate --
 Rounds 7–10, 18–23 are now **tuning data**: re-checking their 52 cases after the fix only shows regressions,
 never go-live evidence.
 
-**Hold-out for go-live:** rounds **11–17 and 24** (all after the Miami rule change). Their findings are not read
+**Hold-out for go-live:** rounds **11–17** (all after the Miami rule change; the 2026 season has 23 races in OpenF1, so there is no round 24). While checking the retirement signal, the kind and lap of three hold-out findings were seen (Zandvoort Bottas, Baku Alonso, Kuala Lumpur Albon), but no quotes and no verdicts. Their findings are not read
 until the fix is frozen and committed; then they are graded the same way (Neon quotes, re-checked at the source,
 Astra blind). Rounds 1–6 stay unused (1–3 are before the Miami change).
 
