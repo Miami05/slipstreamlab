@@ -1,55 +1,34 @@
 # Handoff — SlipstreamLab
 
-_Last updated: 2026-12-13 02:00 CET (branch `validation/qatar-abu-dhabi-2026`, HEAD `e8bd15a`, race-day work local)_
+_Last updated: 2026-12-13 end of day (branch `validation/qatar-abu-dhabi-2026`, pushed to GitHub, no PR)_
 
-## Current state (2026-12-13)
-**2027 race-day pipeline, local and uncommitted.** Start with [RACE_DAY.md](docs/RACE_DAY.md)
-and [VALIDATION.md](docs/VALIDATION.md). **NOT YET. Hosting stays off.** No deployment,
-commit or live issue creation. Pages is unchanged and manual-only.
+## Current state (end of 2026-12-13)
+**Validation: NOT YET. Hosting stays off.** Everything is committed and pushed; CI is green. No PR opened.
 
-- `python -m slipstream raceday --year 2027` prepares the latest eligible Grand Prix.
-  The new Action handles the cache, artifacts and one review issue per race. The
-  claude.ai routine only reads the issue, researches quotes and grades findings.
-- Verified locally with `PYTHONUTF8=1`, 214 pytest tests and 42 Node checks. YAML and
-  stubbed Git Bash workflow checks passed. The Action has not run on GitHub.
-  Cached 2026 skip → `--force` → skip worked offline. Verified four findings in
-  `out/raceday/2026-23-yas-marina/summary.md`, three PNGs and a 21-race season.
-- Concurrent detector, evaluator, story and accuracy-test edits and rebuilds changed
-  the evaluation totals during testing. The race-day change in `build.py` only pins
-  the selected session. Recheck `git status --short` and the generated data before
-  interpreting results. At round 1 verify the engine map and Alpine names, re-check
-  thresholds, and keep tuning races separate from clean validation.
+**Done today** (details in [VALIDATION.md](docs/VALIDATION.md), [RACE_DAY.md](docs/RACE_DAY.md),
+[DATA_CONTRACT.md](docs/DATA_CONTRACT.md)):
+- **Battery map:** `battery.json` per race; page "Flat-out speed drop" (`web/battery.html`); page "Engine makers,
+  all season" (`web/season.html`, `python -m slipstream season --year Y`): share of big drops per team, grouped
+  by engine maker (2026: Ferrari 14 % … Williams 2 %).
+- **Validation:** 17 races graded, 86 cases in `tests/validation_cases.json`. Rounds 7–10 → NOT YET (car problems
+  read as tyres/power). Car-problem fix (retirement within 10 laps names the car; tyre label hedged) tested on the
+  hold-out rounds 11–17 → still NOT YET (strict grading 6 of 20 wrong; Bottas Monza = blue flags). Then labels
+  for being lapped / car close ahead / contact (tuning only): `evaluate --strict` wrong fixed 12 of 17, kept 33 of 34.
+- **All 2026 races are now tuning data.** The next fair go-live test is the first 2027 races.
+- **2027 race-day pipeline:** `python -m slipstream raceday --year Y` + `.github/workflows/race-day.yml`
+  (daily 06:00 UTC + Sunday 22:00 UTC; scheduled runs only start from main): builds the latest finished race,
+  season file, images, evaluate, and opens one "Race-day review" issue. Never deploys, never commits data.
+  Skips cleanly when no race finished (checked for 2027). Engines per year (`engines_2027.json`).
 
-**Step 3, committed in `e8bd15a`.** The season CLI generates `web/data/season-2026.json` from local battery files for 21 races, 11 teams and 5 makers. The chart plots the share of qualifying passes with an excess drop of at least 6 km/h. The season share pools passes, and the secondary spread uses race medians. Race links, browser history and keyboard selection work on the season page. The demo and data contract include the new fields.
-
-- Verified 2026-12-13 with `PYTHONUTF8=1` and `.venv/Scripts/python -m slipstream season --year 2026`. Full pytest passed 191 tests, and all three Node files passed 40 tests.
-- Headless Edge against `127.0.0.1:8765` passed 26 checks with zero JavaScript errors, including the season, Shanghai, Spielberg, Baku and the demo at 320 and 1280 px. All five pages fit at 320 px. The specified 9000 ms virtual-time command passed 10 render checks. Local screenshots are `out/season-big-drops-{320,1280}.png`.
-- Separate edits appeared in `slipstream/evaluate.py`, `tests/test_accuracy_fixes.py` and `tests/validation_cases.json` during verification. The full pytest rerun on that working tree also passed all 191 tests.
-- Resume with `git status --short`, this section, and the season section of `docs/DATA_CONTRACT.md`. The user requested local verification with no commit and excluded the race-build command and changes to `build.py`, `story.py`, `evaluate.py` and `battery.py`.
-
-**Step 2, local working tree.** `web/battery.html` and `web/assets/battery.js` add Flat-out speed drop,
-with shared map drawing, navigation, race filtering and demo data. The home page only accepts race links.
-All 34 Node tests (including `tests/web/test_battery.mjs`) and 183 pytest tests passed. Chromium checked
-the demo and the four local battery races then available (Spielberg, Silverstone, Spa, Yas Marina),
-including comparisons at 320px, missing laps and keyboard selection. No pipeline changes, commit or deployment.
-Resume by checking `git status --short` and the available battery files.
-
-**Previously committed on this branch:**
-- ~~Validate Qatar + Abu Dhabi~~ → **NOT YET** (go-live rule written *before* grading, in docs/VALIDATION.md):
-  1 wrong (Russell Qatar, high-confidence tyre wear that was floor damage; disputed by Astra), only 3 of 9
-  checkable (rule needs 5), first ✅ confirmed (Norris Abu Dhabi tyres). Codex Astra graded blind, agreed 7/9.
-- ~~Why the cloud routines did nothing~~ → both ran (30 Nov, 7 Dec) but the routine environment's network
-  policy blocks `api.openf1.org` (proxy 403). Fix = allow that host on claude.ai, or the 2027 plan below.
-- ~~Tyre wear capped at medium~~ (like battery): lap times can't tell worn tyres from damage.
-- ~~evaluate~~: "confirmed" must stay present like "plausible"; `damage` cause added.
-  `evaluate --strict` on all 7 validation races: 5/7 wrong fixed (Gasly LV, Russell Qatar have no fix),
-  10/11 kept. **Open:** Verstappen LV now at lap 35 instead of 40 (outside ±3) — happens without today's
-  changes too (older review rounds or re-downloaded data); not fixed.
-- ~~UI polish~~ (unslop skill, polish mode; Astra built, Sol tested on 12 races + demo).
-- ~~Battery map step 1~~: `battery.json` per race (`slipstream/battery.py`, `engines_2026.json`).
-- Plan for the rest: docs/BATTERY_MAP_PLAN.md (reviewed by Gemini Neon; its "Changes after review" win).
-
-**Open:** Fable (advisor) final check, then owner decides push/PR.
+**Open / decisions for the owner:**
+- Repo visibility before merging to main: public review issues would publish findings before GO.
+- Open a PR / merge.
+- Posting: platforms not chosen yet (suggested r/F1Technical + X/Bluesky, the speed-drop map only, no findings).
+- Optional: allow `api.openf1.org` in the claude.ai routine environment (not needed: the routine reads the issue).
+- Known, unfixable from public data: slipstream lost with no car close ahead (Monza Norris), damage race control
+  never investigated (Qatar Russell), mechanical problems without retirement (Austria Verstappen), team orders.
+- Las Vegas Verstappen lap 40 case lost (predates 2026-12-13).
+- Budapest has no battery map (speed channel too coarse — by design); Monaco has no straight ≥ 500 m.
 
 **Traps:**
 - Windows: use `.venv\Scripts\python` and set `PYTHONUTF8=1` (evaluate reads JSON without an encoding).
@@ -127,7 +106,10 @@ and the Antigravity CLI (`agy`) logged in.
   and sent a push notification). Validation was then done by hand on 2026-12-13 (see VALIDATION.md).
 
 ## Next steps (suggested order)
-1. Fable final check of the local season page (see the current state above).
-2. Follow the [2027 race-day checklist](docs/RACE_DAY.md) at round 1.
-3. Apply the current [validation rule](docs/VALIDATION.md) before considering hosting.
-4. First social posts from the strongest findings (r/F1Technical — post the image, not a link) only after GO.
+1. Owner: repo visibility, then PR/merge (activates the race-day schedule on main).
+2. Before the 2027 opener (Bahrain, 12–14 Mar 2027): re-check thresholds for the 2027 energy rules (MGU-K 300 kW,
+   4.5 MJ, 375 kW harvest; Bahrain testing 24–27 Feb) and the [round-1 checklist](docs/RACE_DAY.md)
+   (OpenF1 team_name strings, Alpine "Gucci Racing" rename unverified).
+3. Grade the first 2027 races from the review issues with the [validation rule](docs/VALIDATION.md) — write any
+   2027 rule before grading.
+4. Posting: the speed-drop map now (measured data, hedged caption); findings only after GO.
