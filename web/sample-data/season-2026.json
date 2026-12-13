@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "year": 2026,
+  "licence": "Data: OpenF1 (CC BY-NC-SA 4.0)",
+  "notes": "These teams and numbers are invented. The public data gives about 4 samples a second and has no battery channel. Car setup, slipstream and the 290 km/h rule also change the numbers.",
+  "races": [
+    {"slug": "2026-00-demo-grand-prix", "round": 0, "name": "Demo Grand Prix", "longest_straight_m": 1040},
+    {"slug": "2026-01-demo-harbour", "round": 1, "name": "Demo Harbour", "longest_straight_m": 810}
+  ],
+  "makers": [
+    {"engine": "Demo North", "teams": [
+      {"team": "Demo Green", "colour": "#229971",
+       "season": {"n_races": 2, "n_passes": 173, "big_drop_share": 0.075, "median_excess": -2, "p25": -3, "p75": -1},
+       "races": {
+         "2026-00-demo-grand-prix": {"n_passes": 93, "big_drop_share": 0.14, "median_excess": 0, "p25": -2, "p75": 1, "median_drop_peak_kmh": 296, "share_300": 0.5054},
+         "2026-01-demo-harbour": {"n_passes": 80, "big_drop_share": 0, "median_excess": -4, "p25": -5, "p75": -2, "median_drop_peak_kmh": null, "share_300": 0.25}
+       }},
+      {"team": "Demo Orange", "colour": "#FF8000",
+       "season": {"n_races": 2, "n_passes": 192, "big_drop_share": 0.146, "median_excess": 1, "p25": 0.5, "p75": 1.5},
+       "races": {
+         "2026-00-demo-grand-prix": {"n_passes": 102, "big_drop_share": 0.098, "median_excess": 0, "p25": -1, "p75": 1, "median_drop_peak_kmh": 295, "share_300": 0.4804},
+         "2026-01-demo-harbour": {"n_passes": 90, "big_drop_share": 0.2, "median_excess": 2, "p25": -2, "p75": 5, "median_drop_peak_kmh": 308, "share_300": 0.4}
+       }}
+    ]},
+    {"engine": "Demo South", "teams": [
+      {"team": "Demo Red", "colour": "#E80020",
+       "season": {"n_races": 2, "n_passes": 159, "big_drop_share": 0.164, "median_excess": 2, "p25": 1, "p75": 3},
+       "races": {
+         "2026-00-demo-grand-prix": {"n_passes": 99, "big_drop_share": 0.061, "median_excess": 0, "p25": -1, "p75": 2, "median_drop_peak_kmh": 302, "share_300": 0.4848},
+         "2026-01-demo-harbour": {"n_passes": 60, "big_drop_share": 0.333, "median_excess": 4, "p25": 0, "p75": 7, "median_drop_peak_kmh": 290, "share_300": 0.15}
+       }}
+    ]}
+  ]
+}

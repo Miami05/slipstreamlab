@@ -268,6 +268,53 @@ NOTE and removes any stale copy.
   drops. For example, Leclerc's lap 54 above shows 26 km/h on straight 1,
   while the linked chart measures 30 km/h.
 
+## `web/data/season-<year>.json` — engine makers
+
+`slipstream.season.run(year)` combines the year's local `battery.json` files.
+The calendar uses the round number in the race folder. Missing or empty files
+and races without qualifying passes are omitted. An empty season has empty
+`races` and `makers` arrays. The picker shows the longest straights first.
+
+```json
+{
+  "version": 1,
+  "year": 2026,
+  "licence": "Data: OpenF1 (CC BY-NC-SA 4.0)",
+  "notes": "Public data gives about 4 samples a second and has no battery channel. Car setup, slipstream and the 290 km/h rule also change the numbers. Honda and Audi have one team each.",
+  "races": [
+    {"slug": "2026-23-yas-marina", "round": 23, "name": "Abu Dhabi Grand Prix", "longest_straight_m": 930}
+  ],
+  "makers": [{
+    "engine": "Ferrari",
+    "teams": [{
+      "team": "Ferrari", "colour": "#ED1131",
+      "season": {"n_races": 1, "n_passes": 4, "big_drop_share": 0.5,
+                 "median_excess": 3, "p25": 3, "p75": 3},
+      "races": {
+        "2026-23-yas-marina": {"n_passes": 4, "big_drop_share": 0.5, "median_excess": 3, "p25": -0.5, "p75": 7,
+                               "median_drop_peak_kmh": 309.5, "share_300": 0.5}
+      }
+    }]
+  }]
+}
+```
+
+- Races are in round order. Makers and teams are alphabetical, using the
+  drivers' `engine` and `team` values. The numbers above are illustrative.
+- Pool teammates' retained passes on straights at least 500 m long with
+  a field median. Each pass contributes `fall_kmh - field_median_fall` for
+  its straight. A positive value means a larger speed drop than the field.
+- `n_passes` counts the qualifying passes. `big_drop_share` is the fraction
+  with an excess of at least 6 km/h, from 0 to 1 and rounded to three decimal
+  places. The season count and share pool all qualifying passes across races.
+- In each race, `share_300` is the fraction of qualifying passes with peak
+  speed at least 300 km/h (0 to 1). `median_drop_peak_kmh` is the median peak
+  speed of the big drops, or `null` if there were none.
+- `median_excess`, `p25` and `p75` are in km/h. Quartiles use linear
+  interpolation between observations, with both endpoints included.
+  The season spread uses one median per contributing race. A team with no
+  passes at a race has no entry for that slug and skips it in `n_races`.
+
 ## Social images
 
 `python -m slipstream social --race <slug>` writes `out/<slug>/` with

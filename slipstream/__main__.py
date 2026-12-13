@@ -27,6 +27,9 @@ def main(argv=None) -> int:
                    help="delete ALL cached downloads, also for races not built yet")
     c.add_argument("--dry-run", action="store_true", help="only show what would be deleted")
 
+    se = sub.add_parser("season", help="aggregate every built battery.json into web/data/season-<year>.json")
+    se.add_argument("--year", type=int, required=True)
+
     e = sub.add_parser("evaluate", help="compare web/data findings with the checked real-world cases")
     e.add_argument("--strict", action="store_true", help="exit 1 if a wrong case is still wrong or a plausible case was lost")
 
@@ -37,6 +40,9 @@ def main(argv=None) -> int:
     elif args.cmd == "evaluate":
         from .evaluate import run as evaluate_run
         return evaluate_run(strict=args.strict)
+    elif args.cmd == "season":
+        from .season import run as season_run
+        return season_run(args.year)
     elif args.cmd == "clean-cache":
         from .cleancache import run
         run(everything=args.everything, dry_run=args.dry_run)

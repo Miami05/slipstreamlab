@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0E1116">
+<title>Engine makers, all season · SlipstreamLab</title>
+<meta name="description" content="Compare each team’s flat-out speed drop with the field, across the season or at one race.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=Space+Grotesk:wght@500&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/nav.css">
+<link rel="stylesheet" href="assets/season.css">
+<script type="module" src="assets/season.js"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="index.html" data-brand>SlipstreamLab</a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html" data-nav="index">What happened</a>
+      <a href="whatif.html" data-nav="whatif">What if?</a>
+      <a href="compare.html" data-nav="compare">Compare two drivers</a>
+      <a href="battery.html" data-nav="battery">Flat-out speed drop</a>
+      <a href="season.html" data-nav="season" aria-current="page">Engine makers</a>
+    </nav>
+  </div>
+</header>
+<div id="demo-banner" class="demo-banner" hidden>Demo data: everything on this page is made up so the site can be tried out.</div>
+<main id="main">
+  <div class="toolbar">
+    <h1>Engine makers, all season</h1>
+    <label class="field" id="picker" hidden>
+      <span class="field-label">Pick a race</span>
+      <select class="select" id="race-select"><option value="">All season</option></select>
+    </label>
+  </div>
+  <p class="lede">A bigger flat-out speed drop than the field usually means the battery is running out. A fading slipstream and the rule that cuts electric power above <span class="figure">290</span> km/h can look the same.</p>
+  <div id="status" role="status" aria-live="polite"></div>
+  <div id="content" hidden></div>
+  <noscript><p class="noscript">SlipstreamLab needs JavaScript switched on to draw the charts.</p></noscript>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p id="notes">Public data gives about <span class="figure">4</span> samples a second and has no battery channel. Car setup, slipstream and the <span class="figure">290</span> km/h rule also change the numbers. Honda and Audi have one team each.</p>
+    <p>Data: OpenF1 (CC BY-NC-SA 4.0)</p>
+    <p>This website is unofficial and is not associated in any way with the Formula 1 companies. F1, FORMULA ONE, FORMULA 1, FIA FORMULA ONE WORLD CHAMPIONSHIP, GRAND PRIX and related marks are trade marks of Formula One Licensing B.V.</p>
+    <p><a href="https://github.com/Miami05/slipstreamlab" rel="noopener">Open source on GitHub</a></p>
+  </div>
+</footer>
+</body>
+</html>
